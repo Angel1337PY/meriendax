@@ -112,8 +112,9 @@ func (s *Server) finishRound(action string) HandlerFunc {
 			if err != nil {
 				return err
 			}
+			// Cierra o cancela quien recepciona o cualquier administrador.
 			adminCancel := action == "cancel" && u.IsAdmin
-			if round.CollectorID != u.ID && !adminCancel {
+			if round.CollectorID != u.ID && !u.IsAdmin {
 				return Fail("Solo el receptor de este pedido puede realizar esta acción.")
 			}
 			if round.Status != "open" && !(adminCancel && round.Status == "closed") {
