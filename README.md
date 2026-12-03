@@ -36,7 +36,7 @@ La prueba `tests/collector-orders.php URL CARPETA_DATOS` verifica la carga deleg
 
 ## Servidor de la red
 
-La instalación principal está desplegada en **http://localhost/**, puerto **80**, sobre Debian 13 con Nginx y PHP 8.4-FPM. Los usuarios, contraseñas, roles, catálogo y pedidos existentes se migraron desde Windows. Usar esta dirección para trabajar con la base central; no iniciar una instancia Windows con la copia antigua para registrar nuevos pedidos.
+La instalación utiliza **http://localhost/**, puerto **80**, como dirección de ejemplo, sobre Debian 13 con Nginx y PHP 8.4-FPM. Para acceder desde otro equipo, usar el nombre del servidor configurado en la red. Los usuarios, contraseñas, roles, catálogo y pedidos existentes se migraron desde Windows. Usar la instalación central para registrar nuevos pedidos.
 
 Los servicios `nginx` y `php8.4-fpm` están habilitados al iniciar el servidor. La aplicación se ejecuta como `meriendax`, sin privilegios de root. El acceso SSH de administración es independiente de los roles de la aplicación. Ver [operación del servidor Linux](packaging/linux/README.md).
 
