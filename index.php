@@ -11,6 +11,7 @@ try {
     $user = current_user(); db(); $ready = true;
     if ($_SERVER['REQUEST_METHOD'] === 'POST') handle_action($user);
 } catch (Throwable $ex) {
+    if ($ex instanceof HttpError) http_response_code($ex->status);
     if ($ex instanceof PDOException) { error_log((string)$ex); $error = 'No se pudo acceder a SQLite. Revisá la carpeta de datos.'; }
     else $error = $ex instanceof RuntimeException ? $ex->getMessage() : 'No se pudo completar la operación.';
     $screen = screen_for_failed_action($screen);

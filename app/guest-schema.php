@@ -50,6 +50,7 @@ function apply_guest_orders_update(PDO $connection): void {
                 $connection->exec('CREATE TABLE guest_limits(bucket TEXT PRIMARY KEY, started_at INTEGER NOT NULL, hits INTEGER NOT NULL)');
                 if ($before !== $connection->query("SELECT $columns FROM orders ORDER BY id")->fetchAll() || $connection->query('PRAGMA foreign_key_check')->fetch()) throw new RuntimeException('No se pudo conservar el historial al habilitar pedidos sin sesión.');
                 $connection->exec("INSERT INTO app_updates(name) VALUES('guest-orders-v1')");
+                $connection->exec('PRAGMA user_version=2');
             }
             $connection->exec('COMMIT');
         } catch (Throwable $ex) { $connection->exec('ROLLBACK'); throw $ex; }

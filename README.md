@@ -252,7 +252,17 @@ Los cambios del intérprete PHP, DLL, lanzador C# o cargador estable de `packagi
 
 Pruebas: `tests/run-hot-updates.ps1` comprueba una actualización real de PHP y CSS sin cambiar el PID, rechazo de un ZIP alterado y de PHP inválido, restauración tras una migración parcialmente fallida, regreso de código conservando datos nuevos y persistencia tras reiniciar. `tests/run.ps1 -ExecutableName MeriendaX-Servidor.exe` mantiene las pruebas funcionales y de paginación.
 
-## Equipo e IP de registro
+## Pedidos sin iniciar sesión
+
+La entrada pública permite indicar un nombre y cargar el pedido en la recepción abierta. El botón **Iniciar sesión** conserva el acceso a las funciones habituales. Los visitantes no pueden abrir recepciones, mantener el catálogo, consultar pedidos ajenos ni administrar usuarios o cobros.
+
+Cada pedido público conserva el nombre ingresado, la IP de conexión y el equipo deducido por el servidor. La coincidencia única de IP y/o equipo propone una cuenta aprobada; una coincidencia ambigua queda sin propuesta. La propuesta no autentica al visitante ni imputa deuda a otra cuenta: el organizador o un administrador usa **Revisar usuario** para aprobarla, cambiarla o aprobar el pedido sin cuenta. Las revisiones se registran y se rechaza asignar una cuenta que ya tenga un pedido activo en esa recepción.
+
+El navegador conserva acceso únicamente al pedido creado con su identificador aleatorio de sesión. Compartir IP, nombre o equipo no permite consultar ni modificar pedidos de otro navegador. Los artículos, cantidades, precios históricos, resumen, entrega y cobranzas usan el mismo circuito que los pedidos registrados. Después del cierre se permite revisar la vinculación y registrar pagos, pero no cambiar artículos.
+
+La migración lleva SQLite a `user_version=2`, conserva los registros anteriores y genera un respaldo. Una versión anterior que solo admita el esquema 1 rechazará esta base; no debe forzarse el regreso perdiendo pedidos nuevos. En Linux, `packaging/linux/migrate-guests.php` verifica la conservación del historial y `publish-guests.sh` publica con una pausa de mantenimiento y respaldo previo. Las pruebas aisladas están en `tests/guests.php`; `node tests/run-php-suite.mjs guests` las ejecuta con el PHP local de `build/php`.
+
+## Detección del equipo
 
 Los registros nuevos guardan la IP de la conexión, el nombre de equipo y el origen del nombre. La IP se toma de `REMOTE_ADDR`; no se confía en `X-Forwarded-For` ni en cabeceras de nombre de equipo enviadas por el cliente. Es la dirección que ve el servidor, que podría corresponder a un proxy si se instala uno posteriormente.
 

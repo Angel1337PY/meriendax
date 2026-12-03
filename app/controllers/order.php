@@ -1,6 +1,6 @@
 <?php
 $context = order_context($user); $round = $context['round'];
-$sql = 'SELECT o.*,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name,COALESCE(SUM(i.quantity*i.unit_price),0) total FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.round_id=? GROUP BY o.id,u.name';
+$sql = "SELECT o.*,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name,COALESCE(SUM(i.quantity*i.unit_price),0) total FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.round_id=? GROUP BY o.id,u.name";
 $q = get_text('q'); $params = [$round['id']];
 if ($q !== '') { $sql .= ' HAVING search_contains(COALESCE(u.name,o.guest_name),?)=1'; $params[] = $q; }
 $pager = paginate($sql.' ORDER BY name,o.id',$params);

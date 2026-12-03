@@ -75,8 +75,15 @@ try {
   const queryRequests = () => requests.filter(r => new URL(r).searchParams.has('q')).length;
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
   await navigate('/');
+  check(await evaluate('!!document.querySelector("input[name=guest_name]") && !document.querySelector("input[name=password]")'), 'Entrada pública permite pedir sin login');
+  await type('%acai%fruta%'); await until(() => qIs('%acai%fruta%'), 'búsqueda pública');
+  await evaluate('document.querySelector("[data-photo-preview]").click()');
+  await until(() => evaluate('document.querySelector("#photo-preview-image").naturalWidth > 0'), 'foto pública');
+  check(await evaluate('document.querySelector("#photo-preview").open'), 'Miniatura y previsualización sin sesión');
+  await evaluate('document.querySelector("#photo-preview-close").click()');
+  await navigate('/?page=login');
   await evaluate('document.querySelector("input[name=name]").value="Encargado"; document.querySelector("input[name=password]").value="busquedaSegura123"; document.querySelector("input[name=name]").form.requestSubmit();');
-  await until(() => evaluate('!!document.querySelector("header nav")'), 'login');
+  await until(() => evaluate('!!document.querySelector("header form input[value=logout]")'), 'login');
   await navigate('/?page=add-person&round=1&p=9');
   await evaluate('window.searchTestToken="persistente"');
   check(await evaluate('!document.querySelector(".search-status")'), 'No muestra una leyenda sobre búsqueda automática');

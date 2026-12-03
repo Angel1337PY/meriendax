@@ -1,13 +1,18 @@
 <?php
 declare(strict_types=1);
-foreach (['auth','accounts','orders','delivery','catalog','payments'] as $module) require_once __DIR__.'/actions/'.$module.'.php';
+foreach (['auth','accounts','orders','delivery','catalog','payments','guests'] as $module) require_once __DIR__.'/actions/'.$module.'.php';
 function handle_action(?array $user): void {
     if (!isset($_POST['csrf']) || !is_string($_POST['csrf']) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) throw new RuntimeException('La sesión del formulario venció. Recargá la página.');
     $action=field('action',30);
     if (in_array($action,['login','register'],true)) handle_auth_action($action);
-    if (!$user) throw new RuntimeException('Iniciá sesión para continuar.');
-    if ($action==='logout') { $_SESSION=[]; session_destroy(); go(); }
+    if ($action==='guest_save') handle_guest_save();
+    if (!$user) throw new HttpError(403,'Iniciá sesión para continuar.');
+    if ($action==='logout') {
+        $guest=array_intersect_key($_SESSION,array_flip(['guest_key','guest_name','guest_round']));
+        $_SESSION=$guest; session_regenerate_id(true); $_SESSION['csrf']=bin2hex(random_bytes(32)); go();
+    }
     $handlers=['approve_user'=>'accounts','user_role'=>'accounts','user_password'=>'accounts','delete_user'=>'accounts','receive_delivery'=>'delivery','start'=>'orders','save_order'=>'orders','cancel_order'=>'orders','delete_product'=>'catalog','venue'=>'catalog','product'=>'catalog','close'=>'payments','cancel'=>'payments','payment'=>'payments'];
+    $handlers['review_guest']='guests'; $handlers['save_guest_staff']='guests';
     if (!isset($handlers[$action])) throw new RuntimeException('Acción desconocida.');
     $handler='handle_'.$handlers[$action].'_action';
     transaction(fn()=>$handler($action,$user));

@@ -24,5 +24,5 @@ final class Client {
         if (preg_match('/name="csrf" value="([^"]+)"/', $body, $match)) $this->csrf = $match[1];
         return ['status'=>(int)substr($http_response_header[0],9,3),'body'=>$body,'headers'=>$http_response_header];
     }
-    public function post(string $action, array $fields = [], ?array $upload = null): array { $this->request(); return $this->request('/', array_merge(['action'=>$action,'csrf'=>$this->csrf],$fields),$upload); }
+    public function post(string $action, array $fields = [], ?array $upload = null): array { $this->request('/?page=login'); return $this->request('/', array_merge(['action'=>$action,'csrf'=>$this->csrf],$fields),$upload); }
 }

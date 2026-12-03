@@ -19,7 +19,7 @@ function db(): PDO {
     $connection->exec('PRAGMA foreign_keys=ON');
     $connection->exec('PRAGMA journal_mode=WAL');
     $version = (int)$connection->query('PRAGMA user_version')->fetchColumn();
-    if ($version > 1) throw new RuntimeException('Esta base necesita una versión más reciente de MeriendaX.');
+    if ($version > 2) throw new RuntimeException('Esta base necesita una versión más reciente de MeriendaX.');
     if ($version === 0) {
         $connection->exec('BEGIN IMMEDIATE');
         try {

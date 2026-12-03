@@ -1,6 +1,6 @@
 <?php
 return [
-    'login'=>['Iniciar sesi?n','auth'],
+    'login'=>['Iniciar sesión','auth'],
     'guest'=>['Mi pedido','guest'],
     'guest-review'=>['Revisar usuario del pedido','guest-review'],
     'guest-edit'=>['Modificar pedido','guest-edit'],
