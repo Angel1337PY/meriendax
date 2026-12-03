@@ -26,7 +26,13 @@ Producto: [PRODUCT.md](../PRODUCT.md). Historia de la migración: [plan-migracio
 - Los nombres de `define` son globales entre parciales: prefijar los nuevos con el dominio (`catalog-…`, `rounds-…`). Cada dominio usa su propio archivo `partials/<dominio>.html`.
 - Funciones: `money`, `datetime`, `now`, `add`, `sub`, `mul`, `int`, `deref`, `dict`.
 - Clases CSS: semánticas, definidas en `web/tailwind.css` (mundo visual «Comanda»). Para recompilar: `tools/tailwindcss -i web/tailwind.css -o web/static/app.css --minify`.
-- htmx: `hx-boost` en `<body>`. No hace falta nada para formularios y enlaces. Los buscadores usan el parcial `search`. Enlaces a archivos (PDF) llevan `hx-boost="false"`.
+- htmx (2.0.x), según su documentación:
+  - `hx-boost` en `<body>`: los enlaces que abren otra pantalla reemplazan el `<body>` y suben al principio (es lo esperable).
+  - Acciones que quedan en la misma pantalla (paginación, cobrar, cancelar, entrega, Equipo): `hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none"` en el formulario o en el `<nav>` de paginación, para no saltar al principio. No ponerlo en contenedores que también tienen enlaces a otras pantallas.
+  - Búsquedas en vivo: el formulario actualiza solo `#results` (`hx-target="#results" hx-select="#results"`), nunca el campo de búsqueda, y usa `hx-sync="this:replace"` para que gane la última búsqueda. Toda pantalla con buscador envuelve su lista y su paginación en `<div id="results">`.
+  - El servidor devuelve siempre la página completa y htmx elige la parte con `hx-select`; por eso no se usa el encabezado `HX-Request` ni hace falta `Vary`.
+  - Configuración en `<meta name="htmx-config">` (compatible con la CSP): `allowEval:false`, `allowScriptTags:false`, `selfRequestsOnly:true`, `historyCacheSize:0`, `refreshOnHistoryMiss:true`, `historyRestoreAsHxRequest:false`, `includeIndicatorStyles:false`. No usar `hx-on`, filtros de eventos (`keyup[...]`) ni `js:` en `hx-vals`: requieren eval.
+  - Doble envío: `hx-disabled-elt` en `<body>` deshabilita el botón del formulario mientras la petición está en curso.
 
 ## Rutas
 

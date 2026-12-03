@@ -3,6 +3,5 @@
 <section class="card editor" id="order-editor"><div class="section-title"><div><h1>Pedido de {{$d.EditName}}</h1><p class="muted">Buscá artículos, indicá cantidades y guardá los cambios de esta página antes de pasar a otra.</p></div></div>
 {{template "search" $d.EditorData.Search}}
 <form method="post" action="/recepciones/{{$d.Round.ID}}/personas/{{$d.EditID}}" class="order-form">{{template "csrf" .}}<input type="hidden" name="quantity_scope" value="page">
-{{template "article-picker" $d.EditorData}}
-<label>Observaciones del pedido<textarea name="notes" maxlength="500" rows="2">{{if $d.EditOrder}}{{$d.EditOrder.Notes}}{{end}}</textarea></label><div class="editor-save"><strong>Total del pedido: <output id="order-total">{{money $d.BaseTotal}}</output></strong><div class="toolbar"><button class="secondary" name="save_destination" value="edit">Guardar cantidades</button><button class="primary" name="save_destination" value="order">Guardar y volver al pedido</button></div></div></form>
-{{template "pagination" $d.EditorData.Pager}}</section>{{end}}
+<div id="results">{{template "article-picker" $d.EditorData}}{{template "pagination" $d.EditorData.Pager}}</div>
+<label>Observaciones del pedido<textarea name="notes" maxlength="500" rows="2">{{if $d.EditOrder}}{{$d.EditOrder.Notes}}{{end}}</textarea></label><div class="editor-save"><strong>Total del pedido: <output id="order-total">{{money $d.BaseTotal}}</output></strong><div class="toolbar"><button class="secondary" name="save_destination" value="edit">Guardar cantidades</button><button class="primary" name="save_destination" value="order">Guardar y volver al pedido</button></div></div></form></section>{{end}}

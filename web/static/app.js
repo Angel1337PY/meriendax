@@ -17,7 +17,7 @@ function updateTotal(root = document) {
     void output.offsetWidth; // reinicia la animación
     output.classList.add('tick');
   }
-  document.querySelectorAll('.product-row').forEach(row => {
+  document.querySelectorAll('[data-product-id]').forEach(row => {
     const input = row.querySelector('[data-price]');
     row.classList.toggle('has-qty', Boolean(input && Number(input.value) > 0));
   });
@@ -59,6 +59,25 @@ function init(root) {
   settleHash();
 }
 addEventListener('resize', measureRail);
+
+// Botones − y + de la cantidad de un artículo.
+document.addEventListener('click', event => {
+  const button = event.target.closest('.stepper [data-step]');
+  if (!button) return;
+  const input = button.parentElement.querySelector('input[type="number"]');
+  const min = Number(input.min || 0), max = Number(input.max || 999);
+  const next = Math.min(max, Math.max(min, (Number(input.value) || 0) + Number(button.dataset.step)));
+  if (next === Number(input.value)) return;
+  input.value = next;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  const card = button.closest('[data-product-id]');
+  if (card && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    card.classList.remove('bump');
+    void card.offsetWidth;
+    card.classList.add('bump');
+  }
+});
 
 // Confirmación de acciones.
 document.addEventListener('click', event => {

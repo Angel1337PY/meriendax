@@ -103,7 +103,7 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsExpect(t, person.get("/recepciones/nueva").Code == http.StatusForbidden, "una persona no organiza recepciones")
 	roundsExpect(t, strings.Contains(admin.get("/recepciones/nueva").Body, "Ver pedido activo"), "organizar indica la recepción activa")
 	editor := person.get("/recepciones/1/personas/2").Body
-	roundsExpect(t, strings.Contains(editor, `<ul class="product-list"`) && strings.Contains(editor, `name="q"`) && strings.Contains(editor, `class="order-form"`) && strings.Contains(editor, `id="order-total"`), "editor con listado, buscador y total en vivo")
+	roundsExpect(t, strings.Contains(editor, `<ul class="menu-grid"`) && strings.Contains(editor, `name="q"`) && strings.Contains(editor, `class="order-form"`) && strings.Contains(editor, `id="order-total"`), "editor con listado, buscador y total en vivo")
 
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/nueva", "/recepciones", url.Values{"venue_id": {"1"}}), "Ya hay un pedido abierto"), "rechaza un segundo pedido abierto")
 
