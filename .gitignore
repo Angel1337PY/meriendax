@@ -18,7 +18,6 @@ data/
 *.pfx
 *.p12
 
-/vendor/
 
 # Go
 /tools/

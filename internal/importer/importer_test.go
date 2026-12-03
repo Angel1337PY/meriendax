@@ -125,7 +125,7 @@ func newPHPDatabase(t *testing.T, guest bool) (string, *sqlx.DB) {
 	}
 	php.SetMaxOpenConns(1)
 	t.Cleanup(func() { php.Close() })
-	schema, err := os.ReadFile("../../database.sql")
+	schema, err := os.ReadFile("testdata/legacy-database.sql")
 	if err != nil {
 		t.Fatal(err)
 	}

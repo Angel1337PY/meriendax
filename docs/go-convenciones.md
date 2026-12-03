@@ -1,14 +1,14 @@
 # Convenciones del código Go
 
-Referencia funcional: el proyecto PHP (`app/`, `README.md`, `tests/*.php`). Ver también [plan-migracion-go.md](plan-migracion-go.md).
+Producto: [PRODUCT.md](../PRODUCT.md). Historia de la migración: [plan-migracion-go.md](plan-migracion-go.md).
 
 ## Reglas
 
-- **Textos de interfaz**: los mismos de PHP. No agregar leyendas informativas ni explicaciones nuevas (`AGENTS.md`). Sí mensajes de validación y error.
+- **Textos de interfaz**: breves y con voseo. No agregar leyendas informativas ni explicaciones nuevas (`AGENTS.md`). Sí mensajes de validación y error.
 - **Errores visibles**: `Fail("mensaje")` en una acción POST guarda el mensaje y vuelve a la pantalla de origen (Referer). `FailTo(ruta, msg)` vuelve a una ruta concreta. En GET, `notFound(msg)` / `forbidden(msg)` / `&HTTPError{Status, Message}` muestran la pantalla de mensaje.
 - **Acciones correctas**: `return s.saved(w, r, destino)` → "Cambios guardados." y 303.
 - **Transacciones**: toda acción que modifica datos va en `db.WithTx(ctx, s.DB, func(tx *sqlx.Tx) error {...})` (BEGIN IMMEDIATE). Validar dentro de la transacción lo que depende del estado (ronda abierta, permisos).
-- **SQL**: el mismo de PHP, con parámetros `?`. Scans con `sqlx` y etiquetas `db:"..."`. Tipos compartidos en `internal/app/models.go`.
+- **SQL**: directo, con parámetros `?`. Scans con `sqlx` y etiquetas `db:"..."`. Tipos compartidos en `internal/app/models.go`.
 - **Formularios**: `FormText(r, campo, max, obligatorio)`, `FormInt(r, campo, min, max)`, `FormBool`, `PathID(r, "id")`, `QueryText`, `QueryID`. CSRF y límite de cuerpo ya los aplica el middleware.
 - **Permisos**: `s.RequireUser(h)`, `s.RequireAdmin(msg, h)`, `CanEditTeamOrders`, `CanRecordPayment`, `s.LoadOrderContext(r)` (lee `{id}` de la ruta).
 - **No ejecutar `go mod tidy` ni agregar dependencias.** Ya están `sqlx`, `modernc.org/sqlite`, `x/crypto`, `x/image`.
@@ -25,18 +25,18 @@ Referencia funcional: el proyecto PHP (`app/`, `README.md`, `tests/*.php`). Ver 
   - `article-picker` (*EditorData), `pending` (dict `View`, `P` *PendingData).
 - Los nombres de `define` son globales entre parciales: prefijar los nuevos con el dominio (`catalog-…`, `rounds-…`). Cada dominio usa su propio archivo `partials/<dominio>.html`.
 - Funciones: `money`, `datetime`, `now`, `add`, `sub`, `mul`, `int`, `deref`, `dict`.
-- Clases CSS: las mismas de las vistas PHP (definidas en `web/tailwind.css`). Para recompilar: `tools/tailwindcss -i web/tailwind.css -o web/static/app.css --minify`.
+- Clases CSS: semánticas, definidas en `web/tailwind.css` (mundo visual «Comanda»). Para recompilar: `tools/tailwindcss -i web/tailwind.css -o web/static/app.css --minify`.
 - htmx: `hx-boost` en `<body>`. No hace falta nada para formularios y enlaces. Los buscadores usan el parcial `search`. Enlaces a archivos (PDF) llevan `hx-boost="false"`.
 
 ## Rutas
 
-| Dominio (archivo) | Método y ruta | Pantalla / acción PHP |
+| Dominio (archivo) | Método y ruta | Pantalla / acción |
 | --- | --- | --- |
 | base (`auth.go`) | `GET /ingresar`, `POST /ingresar`, `POST /salir` | ingreso de administradores |
 | personas (`people.go`) | `GET /` sin persona (lista «¿Quién sos?»), `POST /yo`, `POST /yo/salir` | elegir y olvidar la persona del dispositivo |
 | PWA (`pwa.go`) | `GET /manifest.webmanifest`, `GET /sw.js`, `GET /offline` | instalación y pantalla sin conexión |
 | base (`users.go`) | `GET /usuarios` (Equipo), `POST /usuarios` (agregar persona), `POST /usuarios/{id}/aprobar|rol|contrasena|eliminar` | users, approve_user… |
-| base (`photos.go`) | `GET /fotos/{id}` | photo.php |
+| base (`photos.go`) | `GET /fotos/{id}` | foto de un artículo |
 | recepciones (`rounds.go`) | `GET /` con sesión (`homeUser`) | home |
 | | `GET /historial` | history |
 | | `GET /recepciones/nueva`, `POST /recepciones` (solo administradores) | organize, start |
@@ -61,12 +61,8 @@ Referencia funcional: el proyecto PHP (`app/`, `README.md`, `tests/*.php`). Ver 
 ## Pruebas
 
 - `internal/app/helpers_test.go`: `newTestApp(t)`, `a.login(nombre, admin)`, `c.get`, `c.post`, `c.follow`, `itoa`.
-- Cada dominio agrega `<dominio>_test.go` con los casos de `tests/*.php` que le corresponden.
+- Cada dominio tiene su `<dominio>_test.go`.
 - `go vet ./... && go test ./...`.
-
-## Trabajo en paralelo
-
-Varias personas o agentes editan `internal/app` a la vez. Cada uno toca **solo sus archivos**: `<dominio>.go`, `<dominio>_test.go`, sus páginas en `web/templates/pages/` y `web/templates/partials/<dominio>.html`. Si `go build` falla por un archivo ajeno, esperar unos segundos y reintentar; no editarlo. Escribir cada archivo completo de una vez para que compile.
 
 ## Identidad
 
