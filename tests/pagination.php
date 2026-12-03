@@ -1,0 +1,80 @@
+<?php
+declare(strict_types=1);
+$url=rtrim($argv[1] ?? '', '/');
+$dataDir=$argv[2] ?? throw new RuntimeException('Falta la carpeta de prueba.');
+if (!str_contains(str_replace('\\','/',$dataDir),'/build/test-')) throw new RuntimeException('Usar solo una carpeta aislada creada por tests/run.ps1.');
+require __DIR__.'/http-client.php';
+$pdo=new PDO('sqlite:'.$dataDir.'/meriendax.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$pdo->exec('PRAGMA foreign_keys=ON');
+function verify(bool $condition,string $message):void { if(!$condition) throw new RuntimeException($message); echo "OK: $message\n"; }
+$products=$pdo->query('SELECT id,name,unit_price FROM products WHERE venue_id=2 ORDER BY name,id')->fetchAll(PDO::FETCH_ASSOC);
+verify(count($products)===89,'Catálogo real de Coco Loli disponible para probar paginación');
+$fixtureUsers=[];
+$fixtureHash=password_hash('paginacion123',PASSWORD_DEFAULT);
+$pdo->beginTransaction();
+for($i=1;$i<=116;$i++) {
+    $pdo->prepare("INSERT INTO users(name,password_hash,auth_token,approval_status) VALUES(?,?,?,'approved')")->execute([sprintf('Página usuario %02d',$i),$fixtureHash,bin2hex(random_bytes(32))]);
+    $fixtureUsers[]=(int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO rounds(collector_id,venue_id,venue_name,status) VALUES(1,2,?,'closed')")->execute([sprintf('Local histórico %02d',$i)]);
+}
+$pdo->exec("INSERT INTO rounds(collector_id,venue_id,venue_name,status) VALUES(1,2,'Coco Loli','open')");
+$round=(int)$pdo->lastInsertId();
+foreach($fixtureUsers as $i=>$id) {
+    $pdo->prepare('INSERT INTO orders(round_id,user_id) VALUES(?,?)')->execute([$round,$id]);
+    $orderId=(int)$pdo->lastInsertId();
+    $product=$products[$i%22];
+    $pdo->prepare('INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES(?,?,?,?,1)')->execute([$orderId,$product['id'],$product['name'],$product['unit_price']]);
+}
+$pdo->commit();
+$admin=new Client();$participant=new Client();
+verify($admin->post('login',['name'=>'ANGEL','password'=>'pruebaSegura123'])['status']===302,'Acceso administrador para pruebas de páginas');
+verify($participant->post('login',['name'=>'Persona prueba','password'=>'nuevaClave123'])['status']===302,'Acceso participante para selección paginada');
+function ids(string $html,string $pattern):array { preg_match_all($pattern,$html,$m);return array_map('intval',$m[1]); }
+$path='/?page=edit&round='.$round.'&edit=2';
+$first=$participant->request($path)['body'];$second=$participant->request($path.'&p=2')['body'];
+$firstIds=ids($first,'/data-product-id="(\d+)"/');$secondIds=ids($second,'/data-product-id="(\d+)"/');
+verify(count($firstIds)===15 && count($secondIds)===15,'El servidor devuelve solo 15 artículos por página');
+verify(!array_intersect($firstIds,$secondIds),'Las páginas de artículos no repiten registros');
+verify(!str_contains($first,'data-product-id="'.$secondIds[0].'"'),'La primera respuesta no contiene artículos de la siguiente página');
+$acai=$participant->request($path.'&q=ACAI')['body'];
+$acaiAccented=$participant->request($path.'&q='.urlencode('açaí'))['body'];
+verify(ids($acai,'/data-product-id="(\d+)"/')===ids($acaiAccented,'/data-product-id="(\d+)"/'),'Búsqueda SQLite ignora mayúsculas, tildes y cedilla');
+verify(str_contains($acai,'25 resultados') && count(ids($acai,'/data-product-id="(\d+)"/'))===15,'La búsqueda se aplica antes de paginar');
+$literal=$participant->request($path.'&q='.urlencode("%' OR 1=1 --"))['body'];
+verify(!ids($literal,'/data-product-id="(\d+)"/'),'La búsqueda trata SQL y comodines como texto literal');
+verify($participant->post('save_order',['round_id'=>$round,'user_id'=>2,'quantity_scope'=>'page','quantity'=>[$firstIds[0]=>2],'notes'=>'Prueba de páginas'])['status']===302,'Guarda artículos de la primera página');
+verify($participant->post('save_order',['round_id'=>$round,'user_id'=>2,'quantity_scope'=>'page','quantity'=>[$secondIds[0]=>3],'notes'=>'Prueba de páginas'])['status']===302,'Guarda artículos de la segunda página');
+$ownOrder=(int)$pdo->query('SELECT id FROM orders WHERE round_id='.$round.' AND user_id=2')->fetchColumn();
+verify((int)$pdo->query('SELECT COUNT(*) FROM order_items WHERE order_id='.$ownOrder)->fetchColumn()===2,'Guardar otra página conserva la selección anterior');
+$total=(int)$pdo->query('SELECT SUM(quantity*unit_price) FROM order_items WHERE order_id='.$ownOrder)->fetchColumn();
+verify(str_contains($participant->request($path)['body'],'data-order-base-total="'.$total.'"'),'El total del editor incluye artículos de todas las páginas');
+verify($participant->post('save_order',['round_id'=>$round,'user_id'=>2,'quantity_scope'=>'page','quantity'=>[$firstIds[0]=>0],'notes'=>'Prueba de páginas'])['status']===302,'Permite quitar un artículo de la página actual');
+verify((int)$pdo->query('SELECT COUNT(*) FROM order_items WHERE order_id='.$ownOrder)->fetchColumn()===1,'Quitar un artículo no borra el de otra página');
+verify(str_contains($participant->post('save_order',['round_id'=>$round,'user_id'=>2,'quantity_scope'=>'page','quantity'=>[1=>5],'notes'=>''])['body'],'Artículo inválido'),'Valida que la selección pertenece al local');
+$history1=ids($admin->request('/?page=history')['body'],'/page=order&amp;round=(\d+)/');
+$history2=ids($admin->request('/?page=history&p=2')['body'],'/page=order&amp;round=(\d+)/');
+verify(count($history1)===15 && count($history2)===15 && !array_intersect($history1,$history2),'Historial paginado sin límite arbitrario de 100 ni solapamientos');
+verify(str_contains($admin->request('/?page=history&p=99999')['body'],'Página 8 de 8'),'Página fuera de rango se ajusta a la última disponible y se accede a más de 100 pedidos');
+$catalog=$admin->request('/?page=maintenance&venue=2')['body'];
+verify(count(ids($catalog,'/product=(\d+)/'))===15 && str_contains($catalog,'89 resultados'),'Catálogo carga solo los artículos del local y página elegidos');
+$users1=$admin->request('/?page=users')['body'];$users2=$admin->request('/?page=users&p=2')['body'];
+verify(substr_count($users1,'class="user-role-form"')===15 && substr_count($users2,'class="user-role-form"')===15,'Mantenimiento de usuarios paginado');
+verify(substr_count($admin->request('/?page=users&q='.urlencode('PÁGINA USUARIO 01'))['body'],'class="user-role-form"')===1,'Búsqueda de usuarios se realiza en SQLite');
+$order=$admin->request('/?page=order&round='.$round)['body'];
+verify(substr_count($order,'name="action" value="cancel_order"')===15,'Detalle carga solo una página de pedidos individuales');
+$summary=$admin->request('/?page=summary&round='.$round)['body'];
+verify(str_contains($summary,'Página 1 de 2'),'Resumen de artículos paginado');
+$delivery=$admin->request('/?page=delivery&round='.$round)['body'];
+verify(substr_count($delivery,'class="delivery-line-form"')===15 && str_contains($delivery,'Página 1 de 2'),'Control de entrega paginado');
+$collection=$admin->request('/?page=collections&round='.$round)['body'];
+verify(substr_count($collection,'class="payment-form"')===15,'Cobranzas envía solo una página de formularios');
+$expected=(int)$pdo->query("SELECT SUM(i.quantity*i.unit_price) FROM order_items i JOIN orders o ON o.id=i.order_id WHERE o.round_id=$round")->fetchColumn();
+$formatted='G. '.number_format($expected,0,',','.');
+verify(str_contains($collection,$formatted),'Totales de cobranzas incluyen todas las páginas');
+verify($participant->request('/?page=collections&round='.$round)['status']===403,'Paginación no permite acceder a cobranzas ajenas');
+verify($participant->request('/?page=users&p=2')['status']===403,'La segunda página mantiene los permisos de usuarios');
+verify($admin->request('/?page=../../app/config')['status']===404,'La selección de pantalla usa una lista cerrada de rutas');
+$home=$participant->request()['body'];
+verify(!str_contains($home,'class="order-form"') && !str_contains($home,'class="history"'),'El inicio no carga el selector ni el historial completo');
+verify($pdo->query('PRAGMA integrity_check')->fetchColumn()==='ok','Integridad después de trabajar entre páginas');
+echo "Pruebas de paginación y selección entre páginas completadas.\n";

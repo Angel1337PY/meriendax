@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/timeout --signal=TERM --kill-after=2s 24s /opt/meriendax/reporting/java/current/bin/java -Xmx256m -Djava.awt.headless=true -Dlog4j2.formatMsgNoLookups=true -jar /opt/meriendax/reporting/vendor/geekcom/phpjasper/bin/jasperstarter/lib/jasperstarter.jar "$@"

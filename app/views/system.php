@@ -1,0 +1,7 @@
+<div class="page-heading"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Sistema y actualizaciones</h1></div><a href="index.php">Volver al inicio</a></div>
+<section class="card"><h2>Versión activa</h2><p><?= e($activeRelease==='bundled' ? 'Versión inicial del servidor' : $activeRelease) ?></p><p class="muted">Última actualización: <?= e($activated) ?></p><?php if($hostApi || $linuxDeployment): ?><span class="badge closed">Actualización sin reiniciar disponible</span><?php else: ?><p>Para actualizar sin reiniciar, iniciá el sistema con MeriendaX-Servidor.exe.</p><?php endif; ?></section>
+<?php if($linuxDeployment): ?>
+<section class="card"><h2>Instalar una actualización</h2><p>El sistema está alojado en un servidor Linux. El responsable del servidor puede instalar paquetes de actualización mediante SSH, conservando los usuarios, pedidos y cobros.</p><p>Las actualizaciones no requieren reiniciar Nginx ni PHP. Antes de cada actualización se valida el paquete y se respalda SQLite.</p></section>
+<?php else: ?>
+<section class="card"><h2>Instalar una actualización</h2><p>En el equipo donde corre MeriendaX, arrastrá el paquete ZIP recibido sobre <strong>Actualizar-MeriendaX.bat</strong>. El servidor valida el paquete, comprueba la base de datos y activa la versión para las siguientes solicitudes.</p><p>Para volver a la versión anterior, ejecutá <strong>Volver-Version-Anterior.bat</strong>. Los pedidos y cobros actuales se conservan; el regreso se rechaza si la versión anterior no es compatible con la base actual.</p></section>
+<?php endif; ?>
