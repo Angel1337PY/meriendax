@@ -1,0 +1,31 @@
+services:
+  meriendax:
+    build:
+      context: .
+      args:
+        VERSION: ${MERIENDAX_VERSION:-dev}
+    image: meriendax:${MERIENDAX_VERSION:-dev}
+    restart: unless-stopped
+    ports:
+      - "${MERIENDAX_PORT:-80}:8080"
+    volumes:
+      - meriendax-data:/data
+    environment:
+      XDG_CACHE_HOME: /tmp
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/meriendax", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  meriendax-data:

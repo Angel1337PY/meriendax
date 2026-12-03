@@ -1,0 +1,239 @@
+// Comportamiento mínimo del cliente. Todo funciona también sin JavaScript;
+// htmx (hx-boost) hace las navegaciones parciales.
+'use strict';
+
+let unsavedOrder = false;
+
+function updateTotal(root = document) {
+  const output = root.querySelector('#order-total') || document.getElementById('order-total');
+  if (!output) return;
+  const base = Number(document.querySelector('[data-order-base-total]')?.dataset.orderBaseTotal || 0);
+  const total = Array.from(document.querySelectorAll('[data-price]'))
+    .reduce((sum, input) => sum + Number(input.dataset.price) * (Number(input.value || 0) - Number(input.dataset.originalQuantity || 0)), base);
+  const text = 'G. ' + total.toLocaleString('es-PY');
+  if (output.textContent !== text) {
+    output.textContent = text;
+    output.classList.remove('tick');
+    void output.offsetWidth; // reinicia la animación
+    output.classList.add('tick');
+  }
+  document.querySelectorAll('.product-row').forEach(row => {
+    const input = row.querySelector('[data-price]');
+    row.classList.toggle('has-qty', Boolean(input && Number(input.value) > 0));
+  });
+}
+
+function syncPaymentFields(root = document) {
+  root.querySelectorAll('select[name="payment_mode"]').forEach(mode => {
+    const amount = mode.form?.querySelector('input[name="paid_amount"]');
+    if (amount) {
+      amount.disabled = mode.value !== 'amount';
+      amount.required = mode.value === 'amount';
+    }
+  });
+}
+
+function init(root) {
+  updateTotal(root);
+  syncPaymentFields(root);
+}
+
+// Confirmación de acciones.
+document.addEventListener('click', event => {
+  const button = event.target.closest('button[data-confirm]');
+  if (button && !window.confirm(button.dataset.confirm)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
+
+document.addEventListener('change', event => {
+  if (event.target.matches('select[name="payment_mode"]')) syncPaymentFields(event.target.form);
+  if (event.target.closest('form.order-form')) unsavedOrder = true;
+});
+document.addEventListener('input', event => {
+  if (event.target.matches('[data-price]')) updateTotal();
+  if (event.target.closest('form.order-form')) unsavedOrder = true;
+});
+document.addEventListener('submit', event => {
+  if (event.target.matches('form.order-form')) unsavedOrder = false;
+});
+window.addEventListener('beforeunload', event => {
+  if (unsavedOrder) { event.preventDefault(); event.returnValue = ''; }
+});
+
+// Buscar con cambios sin guardar reemplazaría la lista: se pide guardar primero.
+document.addEventListener('htmx:beforeRequest', event => {
+  const form = event.detail.elt.closest?.('form[data-search]');
+  if (!form) {
+    // Con cambios sin guardar, navegar sin htmx para que el navegador pida confirmación.
+    const config = event.detail.requestConfig;
+    if (unsavedOrder && config?.boosted && config.verb === 'get') {
+      event.preventDefault();
+      window.location.assign(config.path);
+    }
+    return;
+  }
+  let status = form.querySelector('.search-status');
+  if (!status) {
+    status = document.createElement('small');
+    status.className = 'search-status muted';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    form.append(status);
+  }
+  if (unsavedOrder) {
+    event.preventDefault();
+    status.textContent = 'Guardá los cambios pendientes antes de buscar.';
+    status.hidden = false;
+  } else {
+    status.hidden = true;
+  }
+});
+
+// Vista ampliada de fotos.
+document.addEventListener('click', event => {
+  const dialog = document.getElementById('photo-preview');
+  if (!dialog) return;
+  const button = event.target.closest('[data-photo-preview]');
+  if (button) {
+    const image = document.getElementById('photo-preview-image');
+    image.src = button.dataset.photoPreview;
+    image.alt = button.dataset.photoTitle;
+    document.getElementById('photo-preview-title').textContent = button.dataset.photoTitle;
+    dialog.showModal();
+    return;
+  }
+  if (event.target.closest('#photo-preview-close')) { dialog.close(); return; }
+  if (event.target === dialog) {
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  }
+});
+document.addEventListener('close', event => {
+  if (event.target.id === 'photo-preview') document.getElementById('photo-preview-image').removeAttribute('src');
+}, true);
+
+if (window.htmx) htmx.onLoad(root => { init(root); maybeStartTour(); }); else document.addEventListener('DOMContentLoaded', () => { init(document); maybeStartTour(); });
+
+// Aplicación instalable: el service worker solo funciona en HTTPS o localhost.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
+// ---------- Tutorial de primera visita ----------
+// Cada recorrido se muestra una vez por dispositivo; "Ver tutorial" lo repite.
+const tour = { steps: [], index: 0, id: '', lastFocus: null };
+
+function visibleTarget(name) {
+  if (!name) return null;
+  // Puede haber copias (menú de escritorio y de celular): vale la que está a la vista.
+  return Array.from(document.querySelectorAll('[data-tour="' + name + '"]')).find(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }) || null;
+}
+
+function maybeStartTour() {
+  const template = document.querySelector('template[data-tour-auto]');
+  if (!template) return;
+  const params = new URLSearchParams(location.search);
+  const forced = params.has('tutorial');
+  if (forced) {
+    params.delete('tutorial');
+    history.replaceState(null, '', location.pathname + (params.size ? '?' + params : ''));
+  }
+  let seen = false;
+  try { seen = localStorage.getItem('meriendax.' + template.id) === 'visto'; } catch (e) { /* sin almacenamiento */ }
+  if (seen && !forced) return;
+  startTour(template);
+}
+
+function startTour(template) {
+  tour.id = template.id;
+  tour.steps = Array.from(template.content.querySelectorAll('[data-step]'));
+  tour.index = 0;
+  tour.lastFocus = document.activeElement;
+  const root = document.getElementById('tour');
+  if (!root || !tour.steps.length) return;
+  root.hidden = false;
+  document.body.classList.add('touring');
+  showStep();
+}
+
+function showStep() {
+  const root = document.getElementById('tour');
+  const step = tour.steps[tour.index];
+  const card = root.querySelector('.tour-card');
+  const ring = root.querySelector('.tour-ring');
+  root.querySelector('.tour-body').replaceChildren(...Array.from(step.cloneNode(true).childNodes));
+  root.querySelector('.tour-body h2')?.setAttribute('id', 'tour-title');
+  root.querySelector('.tour-count').textContent = tour.steps.length > 1 ? (tour.index + 1) + ' de ' + tour.steps.length : '';
+  root.querySelector('[data-tour-prev]').hidden = tour.index === 0;
+  const last = tour.index === tour.steps.length - 1;
+  root.querySelector('[data-tour-next]').textContent = last ? 'Empezar' : 'Siguiente';
+  root.querySelector('[data-tour-skip]').hidden = last;
+
+  const target = visibleTarget(step.dataset.target);
+  card.classList.remove('is-floating');
+  if (!target) {
+    ring.classList.remove('is-on');
+    card.style.top = card.style.left = '';
+    card.focus({ preventScroll: true });
+    return;
+  }
+  target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const place = () => {
+    const r = target.getBoundingClientRect();
+    const pad = 8;
+    ring.classList.add('is-on');
+    ring.style.top = (r.top - pad) + 'px';
+    ring.style.left = (r.left - pad) + 'px';
+    ring.style.width = (r.width + pad * 2) + 'px';
+    ring.style.height = (r.height + pad * 2) + 'px';
+    if (innerWidth < 700) { card.style.top = card.style.left = ''; return; }
+    card.classList.add('is-floating');
+    const cw = card.offsetWidth, ch = card.offsetHeight;
+    const below = r.bottom + pad + 14;
+    const top = below + ch < innerHeight ? below : Math.max(12, r.top - pad - 14 - ch);
+    const left = Math.min(Math.max(12, r.left), innerWidth - cw - 12);
+    card.style.top = top + 'px';
+    card.style.left = left + 'px';
+  };
+  place();
+  setTimeout(place, 350);
+  card.focus({ preventScroll: true });
+}
+
+function endTour() {
+  const root = document.getElementById('tour');
+  if (!root || root.hidden) return;
+  try { localStorage.setItem('meriendax.' + tour.id, 'visto'); } catch (e) { /* sin almacenamiento */ }
+  root.hidden = true;
+  document.body.classList.remove('touring');
+  tour.lastFocus?.focus?.({ preventScroll: true });
+}
+
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-tour-next]')) {
+    if (tour.index < tour.steps.length - 1) { tour.index++; showStep(); } else endTour();
+  } else if (event.target.closest('[data-tour-prev]')) {
+    if (tour.index > 0) { tour.index--; showStep(); }
+  } else if (event.target.closest('[data-tour-skip]')) {
+    endTour();
+  }
+});
+document.addEventListener('keydown', event => {
+  const root = document.getElementById('tour');
+  if (!root || root.hidden) return;
+  if (event.key === 'Escape') endTour();
+  if (event.key === 'ArrowRight') root.querySelector('[data-tour-next]').click();
+  if (event.key === 'ArrowLeft' && tour.index > 0) root.querySelector('[data-tour-prev]').click();
+  if (event.key === 'Tab') {
+    const focusables = Array.from(root.querySelectorAll('button:not([hidden])'));
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+});
+addEventListener('resize', () => { const root = document.getElementById('tour'); if (root && !root.hidden) showStep(); });

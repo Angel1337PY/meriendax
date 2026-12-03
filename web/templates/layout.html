@@ -1,0 +1,53 @@
+{{define "layout"}}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e2a4a">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"globalViewTransitions":true,"historyCacheSize":0,"refreshOnHistoryMiss":true,"responseHandling":[{"code":"204","swap":false},{"code":"...","swap":true}]}'>
+<title>{{.Title}} · MeriendaX</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/brand.svg" type="image/svg+xml">
+<link rel="icon" href="/static/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MeriendaX">
+<link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css?v={{.Assets}}">
+<script src="/static/htmx.min.js?v={{.Assets}}" defer></script>
+<script src="/static/app.js?v={{.Assets}}" defer></script>
+</head>
+<body hx-boost="true" hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<div class="shell">
+<header class="rail">
+<a class="brand" href="/" aria-label="MeriendaX, inicio"><img src="/static/brand.svg" alt="" width="32" height="40"><span>MeriendaX</span></a>
+<button type="button" class="menu-toggle compact" popovertarget="main-nav">Menú</button>
+{{if .User}}<nav id="main-nav" class="rail-nav" popover aria-label="Navegación principal">
+<a href="/" {{if eq .Screen "home"}}aria-current="page"{{end}}>Inicio</a>
+<a href="/historial" {{if eq .Screen "history"}}aria-current="page"{{end}}>Historial de pedidos</a>
+{{if .CanViewCollections}}<a href="/cobranzas" data-tour="nav-collections" {{if eq .Screen "collections"}}aria-current="page"{{end}}>Cobranzas</a>{{end}}
+{{if .User.IsAdmin}}<a href="/catalogo" data-tour="nav-catalog" {{if eq .Screen "maintenance"}}aria-current="page"{{end}}>Catálogo</a>
+<a href="/usuarios" data-tour="nav-team" {{if eq .Screen "users"}}aria-current="page"{{end}}>Equipo</a>
+<a href="/sistema" {{if eq .Screen "system"}}aria-current="page"{{end}}>Sistema</a>{{end}}
+<div class="rail-foot-mobile">{{template "rail-account" .}}</div>
+</nav>
+<div class="rail-foot">{{template "rail-account" .}}</div>
+{{else}}<nav id="main-nav" class="rail-nav" popover aria-label="Navegación principal">
+<a href="/" {{if eq .Screen "people"}}aria-current="page"{{end}}>Hacer mi pedido</a>
+<a href="/ingresar" {{if eq .Screen "login"}}aria-current="page"{{end}}>Administradores</a>
+</nav>{{end}}
+</header>
+<div>
+<main id="main">{{if .Error}}<div class="alert error" role="alert">{{.Error}}</div>{{end}}{{if .Flash}}<div class="alert success" role="status">{{.Flash}}</div>{{end}}{{template "content" .}}</main>
+<footer class="site-foot">MeriendaX · Una pausa compartida, las cuentas claras.</footer>
+</div>
+</div>
+{{template "tour" .}}
+<dialog id="photo-preview" aria-labelledby="photo-preview-title"><div class="section-title"><h2 id="photo-preview-title">Foto del artículo</h2><button type="button" id="photo-preview-close" class="secondary compact" autofocus>Cerrar</button></div><img id="photo-preview-image" alt=""></dialog>
+</body>
+</html>{{end}}
+
+{{/* Cuenta en la barra lateral: administrador con Salir, o persona con Cambiar de persona. */}}
+{{define "rail-account"}}<span class="rail-user">{{.User.Name}}</span>{{if .User.IsAdmin}}<span>Admin</span><form method="post" action="/salir">{{template "csrf" .}}<button class="link">Salir</button></form>{{else}}<form method="post" action="/yo/salir" data-tour="me">{{template "csrf" .}}<button class="link">No soy {{.User.Name}}</button></form>{{end}}<a class="tour-replay" href="/?tutorial=1">Ver tutorial</a>{{end}}

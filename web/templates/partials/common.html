@@ -1,0 +1,21 @@
+{{/* Campo oculto con el token CSRF. Recibe la View. */}}
+{{define "csrf"}}<input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
+
+{{/* Enlaces de paginación. Recibe un Pager. */}}
+{{define "pagination"}}{{if .Total}}<nav class="pagination" aria-label="Paginación"><span>{{.Total}} resultados · Página {{.Number}} de {{.Pages}}</span><div>{{if .PrevURL}}<a class="button secondary compact" href="{{.PrevURL}}">Anterior</a>{{end}}{{if .NextURL}}<a class="button secondary compact" href="{{.NextURL}}">Siguiente</a>{{end}}</div></nav>{{end}}{{end}}
+
+{{/* Buscador GET con resultados en vivo. Recibe un Search. Reemplaza <main> con la respuesta. */}}
+{{define "search"}}<form method="get" action="{{.Action}}" class="inline-form list-filter" data-search
+ hx-get="{{.Action}}" hx-trigger="input changed delay:400ms from:find input[name=q], search from:find input[name=q], submit" hx-target="#main" hx-select="#main" hx-swap="outerHTML" hx-replace-url="true">
+{{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}
+<label>{{.Label}}<input type="search" id="search-q" name="q" value="{{.Q}}" maxlength="100" placeholder="Escribí para buscar…"></label><button class="secondary">Buscar</button>{{if .Q}}<a data-clear-search href="{{.ClearURL}}">Limpiar búsqueda</a>{{end}}</form>{{end}}
+
+{{/* Miniatura de la foto de un artículo. Recibe un Product (o algo con ID, Name, HasPhoto). */}}
+{{define "photo-thumb"}}{{if .HasPhoto}}<button type="button" class="photo-thumbnail" data-photo-preview="/fotos/{{.ID}}" data-photo-title="{{.Name}}" aria-label="Ver foto de {{.Name}}"><img src="/fotos/{{.ID}}" alt="{{.Name}}" loading="lazy" width="64" height="64"></button>{{else}}<span class="photo-placeholder" aria-label="Sin foto">Sin foto</span>{{end}}{{end}}
+
+{{/* Formulario de pago. Recibe dict: View, Order (BillingOrder u Order con ID, RoundID, PaidAmount, PaymentMethod), Hidden (map opcional). */}}
+{{define "payment-form"}}<form method="post" action="/recepciones/{{.Order.RoundID}}/pedidos/{{.Order.ID}}/pago" class="payment-form">{{template "csrf" .View}}{{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}
+<label>Estado<select name="payment_mode"><option value="amount">Importe recibido</option><option value="paid">Marcar pagado (total exacto)</option><option value="pending">Marcar pendiente (cero)</option></select></label>
+<label>Importe recibido acumulado (G.)<input type="number" name="paid_amount" value="{{.Order.PaidAmount}}" min="0" max="1000000000" step="1" required></label>
+<label>Forma de pago<input name="payment_method" value="{{.Order.PaymentMethod}}" maxlength="80" placeholder="Efectivo, transferencia…"></label>
+<button class="primary compact">Guardar pago</button></form>{{end}}

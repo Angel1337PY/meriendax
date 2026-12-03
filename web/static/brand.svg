@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40" role="img" aria-label="MeriendaX">
+  <path d="M3 5 Q5 2 7 5 Q9 2 11 5 Q13 2 15 5 Q17 2 19 5 Q21 2 23 5 Q25 2 27 5 Q28.5 3 29 5 V36 a2 2 0 0 1 -2 2 H5 a2 2 0 0 1 -2 -2 Z" fill="#fff"/>
+  <rect x="18" y="9" width="8" height="4" rx="1" fill="#C8102E"/>
+  <path d="M7 17 H24 M7 22 H21 M7 27 H24" stroke="#3346C2" stroke-width="2" stroke-linecap="round"/>
+  <path d="M7 32.5 H25" stroke="#1E2A4A" stroke-width="1.5" stroke-dasharray="2 2"/>
+</svg>

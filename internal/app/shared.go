@@ -1,0 +1,334 @@
+package app
+
+import (
+	"context"
+	"net"
+	"net/http"
+
+	"github.com/jmoiron/sqlx"
+
+	"meriendax/internal/db"
+)
+
+// ---------- Permisos ----------
+
+// CanManage indica si la cuenta administra catálogo y usuarios.
+func CanManage(u *User) bool { return u != nil && u.IsAdmin }
+
+// CanEditTeamOrders: administradores o quien recepciona la ronda.
+func CanEditTeamOrders(u *User, round *Round) bool {
+	return u.IsAdmin || round.CollectorID == u.ID
+}
+
+// CanRecordPayment: la ronda no está cancelada y la cuenta es administradora o recepciona.
+func CanRecordPayment(u *User, round *Round) bool {
+	return round.Status != "cancelled" && (u.IsAdmin || round.CollectorID == u.ID)
+}
+
+func (s *Server) canViewCollections(r *http.Request, u *User) bool {
+	if u.IsAdmin {
+		return true
+	}
+	var one int
+	return s.DB.GetContext(r.Context(), &one, "SELECT 1 FROM rounds WHERE collector_id=? LIMIT 1", u.ID) == nil
+}
+
+// RequireUser exige una persona elegida o un administrador; si no hay, envía a la lista del equipo.
+func (s *Server) RequireUser(fn HandlerFunc) http.HandlerFunc {
+	return s.h(func(w http.ResponseWriter, r *http.Request) error {
+		if CurrentUser(r) == nil {
+			if r.Method == http.MethodGet {
+				redirect(w, r, "/")
+				return nil
+			}
+			return FailTo("/", "Elegí tu nombre para continuar.")
+		}
+		return fn(w, r)
+	})
+}
+
+// RequireAdmin exige una cuenta administradora; msg es el mensaje de rechazo.
+func (s *Server) RequireAdmin(msg string, fn HandlerFunc) http.HandlerFunc {
+	return s.RequireUser(func(w http.ResponseWriter, r *http.Request) error {
+		if !CurrentUser(r).IsAdmin {
+			if r.Method == http.MethodGet {
+				return forbidden(msg)
+			}
+			return Fail(msg)
+		}
+		return fn(w, r)
+	})
+}
+
+// ---------- Contexto de una recepción ----------
+
+// RoundStatusLabels traduce el estado de una recepción.
+var RoundStatusLabels = map[string]string{"open": "Abierto", "closed": "Cerrado", "cancelled": "Cancelado"}
+
+// OrderContext reúne la recepción y los permisos de la cuenta sobre ella.
+// Las pantallas de una recepción lo incrustan en sus datos para usar los parciales order-heading y order-tabs.
+type OrderContext struct {
+	Round             *Round
+	Collector         bool // la cuenta recepciona esta ronda
+	CanEditOrders     bool
+	CanRecordPayments bool
+	Open              bool
+	StatusLabel       string
+	EditID            int64 // usuario cuyo pedido se edita (pestaña "Mi pedido" / "Pedido para otra persona")
+}
+
+// RoundByID carga una recepción con el nombre de quien la recepciona.
+func (s *Server) RoundByID(ctx context.Context, q sqlx.QueryerContext, id int64) (*Round, error) {
+	var round Round
+	err := sqlx.GetContext(ctx, q, &round, "SELECT r.*,u.name collector_name FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.id=?", id)
+	if db.IsNoRows(err) {
+		return nil, notFound("No se encontró ese pedido.")
+	}
+	return &round, err
+}
+
+// LoadOrderContext carga la recepción {id} de la ruta y los permisos de la cuenta actual.
+func (s *Server) LoadOrderContext(r *http.Request) (*OrderContext, error) {
+	id, err := PathID(r, "id")
+	if err != nil {
+		return nil, err
+	}
+	round, err := s.RoundByID(r.Context(), s.DB, id)
+	if err != nil {
+		return nil, err
+	}
+	return NewOrderContext(CurrentUser(r), round), nil
+}
+
+// NewOrderContext calcula los permisos de u sobre round.
+func NewOrderContext(u *User, round *Round) *OrderContext {
+	return &OrderContext{
+		Round:             round,
+		Collector:         round.CollectorID == u.ID,
+		CanEditOrders:     CanEditTeamOrders(u, round),
+		CanRecordPayments: CanRecordPayment(u, round),
+		Open:              round.Status == "open",
+		StatusLabel:       RoundStatusLabels[round.Status],
+	}
+}
+
+// ---------- Cobranzas ----------
+
+// BillingOrder es un pedido activo con su total, para cobranzas y saldos.
+type BillingOrder struct {
+	ID            int64  `db:"id"`
+	RoundID       int64  `db:"round_id"`
+	UserID        *int64 `db:"user_id"`
+	PaidAmount    int64  `db:"paid_amount"`
+	PaymentMethod string `db:"payment_method"`
+	Name          string `db:"name"`
+	VenueName     string `db:"venue_name"`
+	OrderedAt     string `db:"ordered_at"`
+	RoundStatus   string `db:"round_status"`
+	Total         int64  `db:"total"`
+}
+
+// Balance es total menos lo pagado.
+func (o BillingOrder) Balance() int64 { return o.Total - o.PaidAmount }
+
+// BillingTotals resume importes de un conjunto de pedidos.
+type BillingTotals struct {
+	Count   int64 `db:"count"`
+	Total   int64 `db:"total"`
+	Paid    int64 `db:"paid"`
+	Pending int64 `db:"pending"`
+}
+
+// BillingQuery arma la consulta de pedidos activos de recepciones no canceladas.
+// scope: "collector" (rondas que recepciona userID), "user" (pedidos de userID) o "all".
+func BillingQuery(scope string, userID int64, roundID int64, pendingOnly bool) (string, []any) {
+	var args []any
+	identity := "1=1"
+	switch scope {
+	case "collector":
+		identity, args = "r.collector_id=?", []any{userID}
+	case "user":
+		identity, args = "o.user_id=?", []any{userID}
+	case "all":
+	default:
+		panic("consulta de cobranzas inválida")
+	}
+	filter := ""
+	if roundID > 0 {
+		filter = " AND r.id=?"
+		args = append(args, roundID)
+	}
+	having := ""
+	if pendingOnly {
+		having = " HAVING total>o.paid_amount"
+	}
+	sql := `SELECT o.id,o.round_id,o.user_id,o.paid_amount,o.payment_method,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name,
+		r.venue_name,r.created_at ordered_at,r.status round_status,
+		COALESCE(SUM(i.quantity*i.unit_price),0) total
+		FROM orders o JOIN rounds r ON r.id=o.round_id LEFT JOIN users u ON u.id=o.user_id
+		LEFT JOIN order_items i ON i.order_id=o.id
+		WHERE o.status='active' AND r.status<>'cancelled' AND ` + identity + filter + `
+		GROUP BY o.id` + having + ` ORDER BY r.created_at DESC,r.id DESC,name,o.id`
+	return sql, args
+}
+
+// LoadBillingTotals suma pedidos, pagos y saldos pendientes del alcance indicado.
+func (s *Server) LoadBillingTotals(ctx context.Context, scope string, userID, roundID int64, pendingOnly bool) (BillingTotals, error) {
+	q, args := BillingQuery(scope, userID, roundID, pendingOnly)
+	var t BillingTotals
+	err := s.DB.GetContext(ctx, &t, "SELECT COUNT(*) count,COALESCE(SUM(total),0) total,COALESCE(SUM(paid_amount),0) paid,COALESCE(SUM(MAX(0,total-paid_amount)),0) pending FROM ("+q+") financial_totals", args...)
+	return t, err
+}
+
+// LoadItems devuelve las líneas de los pedidos indicados, agrupadas por pedido.
+func (s *Server) LoadItems(ctx context.Context, orderIDs []int64) (map[int64][]OrderItem, error) {
+	grouped := map[int64][]OrderItem{}
+	if len(orderIDs) == 0 {
+		return grouped, nil
+	}
+	q, args, err := sqlx.In("SELECT * FROM order_items WHERE order_id IN (?) ORDER BY id", orderIDs)
+	if err != nil {
+		return nil, err
+	}
+	var items []OrderItem
+	if err := s.DB.SelectContext(ctx, &items, q, args...); err != nil {
+		return nil, err
+	}
+	for _, it := range items {
+		grouped[it.OrderID] = append(grouped[it.OrderID], it)
+	}
+	return grouped, nil
+}
+
+// PendingData alimenta el parcial "pending" (Mis pedidos pendientes).
+type PendingData struct {
+	Debts        []BillingOrder
+	DebtItems    map[int64][]OrderItem
+	DebtPager    Pager
+	PendingTotal int64
+	OnHome       bool
+}
+
+// LoadPending carga los pedidos con saldo de la cuenta actual. size: 5 en inicio, 15 en la pantalla propia.
+func (s *Server) LoadPending(r *http.Request, size int, onHome bool) (*PendingData, error) {
+	u := CurrentUser(r)
+	q, args := BillingQuery("user", u.ID, 0, true)
+	d := &PendingData{OnHome: onHome}
+	var err error
+	if d.DebtPager, err = s.Paginate(r, &d.Debts, q, args, size, "debts_p"); err != nil {
+		return nil, err
+	}
+	ids := make([]int64, len(d.Debts))
+	for i, o := range d.Debts {
+		ids[i] = o.ID
+	}
+	if d.DebtItems, err = s.LoadItems(r.Context(), ids); err != nil {
+		return nil, err
+	}
+	t, err := s.LoadBillingTotals(r.Context(), "user", u.ID, 0, true)
+	d.PendingTotal = t.Pending
+	return d, err
+}
+
+// ---------- Elección de artículos ----------
+
+// PickerProduct es un artículo del selector con la cantidad ya pedida.
+type PickerProduct struct {
+	Product
+	SavedQuantity int64  `db:"saved_quantity"`
+	OrderPrice    int64  `db:"order_price"`
+	DisplayName   string `db:"display_name"`
+}
+
+// EditorData alimenta el parcial "article-picker".
+type EditorData struct {
+	Search    Search
+	Products  []PickerProduct
+	Pager     Pager
+	BaseTotal int64
+}
+
+// LoadEditorData carga los artículos del local de la ronda (activos o ya pedidos en orderID), con búsqueda y paginación.
+func (s *Server) LoadEditorData(r *http.Request, round *Round, orderID int64) (*EditorData, error) {
+	d := &EditorData{Search: NewSearch(r, "Buscar artículo")}
+	q := `SELECT p.*,EXISTS(SELECT 1 FROM product_photos f WHERE f.product_id=p.id) has_photo,COALESCE(oi.quantity,0) saved_quantity,
+		COALESCE(oi.unit_price,p.unit_price) order_price,COALESCE(oi.product_name,p.name) display_name
+		FROM products p LEFT JOIN order_items oi ON oi.product_id=p.id AND oi.order_id=?
+		WHERE p.venue_id=? AND (p.active=1 OR oi.id IS NOT NULL)`
+	args := []any{orderID, round.VenueID}
+	if d.Search.Q != "" {
+		q += " AND search_contains(COALESCE(oi.product_name,p.name),?)=1"
+		args = append(args, d.Search.Q)
+	}
+	var err error
+	if d.Pager, err = s.Paginate(r, &d.Products, q+" ORDER BY p.name,p.id", args, 15, "p"); err != nil {
+		return nil, err
+	}
+	if orderID > 0 {
+		err = s.DB.GetContext(r.Context(), &d.BaseTotal, "SELECT COALESCE(SUM(quantity*unit_price),0) FROM order_items WHERE order_id=?", orderID)
+	}
+	return d, err
+}
+
+// ---------- Resumen y entrega ----------
+
+// SummaryQuery agrupa los artículos pedidos (pedidos activos) de una ronda.
+func SummaryQuery(roundID int64, search string) (string, []any) {
+	q := "SELECT i.product_id,MIN(i.product_name) product_name,SUM(i.quantity) quantity,SUM(i.quantity*i.unit_price) total FROM order_items i JOIN orders o ON o.id=i.order_id WHERE o.round_id=? AND o.status='active'"
+	args := []any{roundID}
+	if search != "" {
+		q += " AND search_contains(i.product_name,?)=1"
+		args = append(args, search)
+	}
+	return q + " GROUP BY i.product_id ORDER BY product_name,i.product_id", args
+}
+
+// SummaryLine es un artículo agrupado del resumen.
+type SummaryLine struct {
+	ProductID   int64  `db:"product_id"`
+	ProductName string `db:"product_name"`
+	Quantity    int64  `db:"quantity"`
+	Total       int64  `db:"total"`
+}
+
+// DeliveryLine compara lo pedido con lo recibido para un artículo.
+type DeliveryLine struct {
+	ProductID        int64  `db:"product_id"`
+	ProductName      string `db:"product_name"`
+	ExpectedQuantity int64  `db:"expected_quantity"`
+	ReceivedQuantity int64  `db:"received_quantity"`
+}
+
+// DeliverySummary devuelve lo pedido y lo recibido por artículo en una ronda.
+func DeliverySummary(ctx context.Context, q sqlx.QueryerContext, roundID int64) ([]DeliveryLine, error) {
+	var lines []DeliveryLine
+	err := sqlx.SelectContext(ctx, q, &lines, `SELECT i.product_id,MIN(i.product_name) product_name,SUM(i.quantity) expected_quantity,
+		COALESCE(MAX(d.quantity),0) received_quantity
+		FROM order_items i JOIN orders o ON o.id=i.order_id
+		LEFT JOIN delivery_received d ON d.round_id=o.round_id AND d.product_id=i.product_id
+		WHERE o.round_id=? AND o.status='active' GROUP BY i.product_id ORDER BY product_name`, roundID)
+	return lines, err
+}
+
+// UserHasLinks indica si la cuenta tiene pedidos, recepciones o revisiones asociadas.
+func UserHasLinks(ctx context.Context, q sqlx.QueryerContext, id int64) (bool, error) {
+	var found int
+	err := sqlx.GetContext(ctx, q, &found, `SELECT EXISTS(SELECT 1 FROM orders WHERE user_id=?) OR EXISTS(SELECT 1 FROM rounds WHERE collector_id=?)
+		OR EXISTS(SELECT 1 FROM orders WHERE cancelled_by=?) OR EXISTS(SELECT 1 FROM delivery_received WHERE received_by=?)
+		OR EXISTS(SELECT 1 FROM guest_link_reviews WHERE reviewed_by=?) OR EXISTS(SELECT 1 FROM orders WHERE guest_reviewed_by=?)`, id, id, id, id, id, id)
+	return found == 1, err
+}
+
+// ---------- Cliente e invitados ----------
+
+// ClientIP es la dirección de la conexión. No se confía en encabezados reenviados.
+func ClientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if net.ParseIP(host) == nil {
+		return ""
+	}
+	return host
+}

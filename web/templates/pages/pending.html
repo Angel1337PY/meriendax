@@ -1,0 +1,2 @@
+{{define "content"}}<div class="page-heading"><div><h1>Pedidos con saldo pendiente</h1></div><a href="/">Volver al inicio</a></div>
+{{if .Data.Debts}}{{template "pending" (dict "View" . "P" .Data)}}{{else}}<section class="card"><p>Estás al día. No tenés pedidos con saldo pendiente.</p></section>{{end}}{{end}}

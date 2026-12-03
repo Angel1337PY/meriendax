@@ -1,0 +1,271 @@
+package app
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/jmoiron/sqlx"
+
+	"meriendax/internal/db"
+)
+
+// routesOperations: resumen, reporte, entrega, cobranzas y pendientes.
+func (s *Server) routesOperations(mux *http.ServeMux) {
+	mux.HandleFunc("GET /recepciones/{id}/resumen", s.RequireUser(s.summaryPage))
+	mux.HandleFunc("GET /recepciones/{id}/reporte.pdf", s.RequireUser(s.summaryReport))
+	mux.HandleFunc("GET /recepciones/{id}/entrega", s.RequireUser(s.deliveryPage))
+	mux.HandleFunc("POST /recepciones/{id}/entrega", s.RequireUser(s.receiveDelivery))
+	mux.HandleFunc("GET /cobranzas", s.RequireUser(s.collectionsPage))
+	mux.HandleFunc("GET /pendientes", s.RequireUser(s.pendingPage))
+}
+
+// ---------- Resumen ----------
+
+type opsSummaryData struct {
+	*OrderContext
+	Search Search
+	Rows   []SummaryLine
+	Pager  Pager
+}
+
+func (s *Server) summaryPage(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.LoadOrderContext(r)
+	if err != nil {
+		return err
+	}
+	d := &opsSummaryData{OrderContext: c, Search: NewSearch(r, "")}
+	q, args := SummaryQuery(c.Round.ID, d.Search.Q)
+	if d.Pager, err = s.Paginate(r, &d.Rows, q, args, 15, "p"); err != nil {
+		return err
+	}
+	return s.Render(w, r, "summary", "Resumen de artículos", "summary", d)
+}
+
+func (s *Server) summaryReport(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.LoadOrderContext(r)
+	if err != nil {
+		return err
+	}
+	pdf, err := s.SummaryPDF(r.Context(), c.Round)
+	if errors.Is(err, errReportsBusy) {
+		w.Header().Set("Retry-After", "3")
+	}
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", `inline; filename="resumen-local-`+strconv.FormatInt(c.Round.ID, 10)+`.pdf"`)
+	w.Header().Set("Content-Length", strconv.Itoa(len(pdf)))
+	_, err = w.Write(pdf)
+	return err
+}
+
+// ---------- Entrega ----------
+
+const deliveryForbidden = "Solo el receptor puede controlar esta entrega."
+
+// deliveryLinesSQL agrupa lo pedido (pedidos activos) y lo recibido por artículo.
+const deliveryLinesSQL = `SELECT i.product_id,MIN(i.product_name) product_name,SUM(i.quantity) expected_quantity,COALESCE(MAX(d.quantity),0) received_quantity
+	FROM order_items i JOIN orders o ON o.id=i.order_id LEFT JOIN delivery_received d ON d.round_id=o.round_id AND d.product_id=i.product_id
+	WHERE o.round_id=? AND o.status='active' GROUP BY i.product_id`
+
+type opsDeliveryLine struct{ DeliveryLine }
+
+// Pending son las unidades que faltan recibir.
+func (l opsDeliveryLine) Pending() int64 { return max(0, l.ExpectedQuantity-l.ReceivedQuantity) }
+
+// Shown es la cantidad recibida que se propone en el formulario.
+func (l opsDeliveryLine) Shown() int64 { return min(l.ExpectedQuantity, l.ReceivedQuantity) }
+
+type opsDeliveryData struct {
+	*OrderContext
+	Search     Search
+	Lines      []opsDeliveryLine
+	Pager      Pager
+	Expected   int64
+	Received   int64
+	Complete   bool
+	CanReceive bool
+}
+
+func (s *Server) deliveryPage(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.LoadOrderContext(r)
+	if err != nil {
+		return err
+	}
+	if !c.Collector {
+		return forbidden(deliveryForbidden)
+	}
+	d := &opsDeliveryData{OrderContext: c, Search: NewSearch(r, ""), CanReceive: c.Round.Status != "cancelled"}
+	var totals struct {
+		Expected int64 `db:"expected"`
+		Received int64 `db:"received"`
+	}
+	if err := s.DB.GetContext(r.Context(), &totals, "SELECT COALESCE(SUM(expected_quantity),0) expected,COALESCE(SUM(MIN(expected_quantity,received_quantity)),0) received FROM ("+deliveryLinesSQL+")", c.Round.ID); err != nil {
+		return err
+	}
+	d.Expected, d.Received = totals.Expected, totals.Received
+	d.Complete = d.Expected > 0 && d.Expected == d.Received
+	q := "SELECT * FROM (" + deliveryLinesSQL + ") delivery_lines"
+	args := []any{c.Round.ID}
+	if d.Search.Q != "" {
+		q += " WHERE search_contains(product_name,?)=1"
+		args = append(args, d.Search.Q)
+	}
+	if d.Pager, err = s.Paginate(r, &d.Lines, q+" ORDER BY product_name,product_id", args, 15, "p"); err != nil {
+		return err
+	}
+	return s.Render(w, r, "delivery", "Control de entrega", "delivery", d)
+}
+
+func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
+	id, err := PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	u := CurrentUser(r)
+	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
+		round, err := s.RoundByID(r.Context(), tx, id)
+		if err != nil {
+			return err
+		}
+		if round.CollectorID != u.ID {
+			return Fail(deliveryForbidden)
+		}
+		if round.Status == "cancelled" {
+			return Fail("No se puede recibir una entrega cancelada.")
+		}
+		productID, err := FormInt(r, "product_id", 1, 1000000000)
+		if err != nil {
+			return err
+		}
+		lines, err := DeliverySummary(r.Context(), tx, round.ID)
+		if err != nil {
+			return err
+		}
+		var line *DeliveryLine
+		for i := range lines {
+			if lines[i].ProductID == productID {
+				line = &lines[i]
+			}
+		}
+		if line == nil {
+			return Fail("Este artículo ya no está en los pedidos activos.")
+		}
+		expected, err := FormInt(r, "expected_quantity", 1, 1000000)
+		if err != nil {
+			return err
+		}
+		if expected != line.ExpectedQuantity {
+			return Fail("Los pedidos cambiaron. Revisá las cantidades y volvé a marcar la entrega.")
+		}
+		mode, err := FormText(r, "received_mode", 20, true)
+		if err != nil {
+			return err
+		}
+		if mode != "all" && mode != "quantity" {
+			return Fail("Acción de recepción inválida.")
+		}
+		quantity := line.ExpectedQuantity
+		if mode == "quantity" {
+			if quantity, err = FormInt(r, "received_quantity", 0, line.ExpectedQuantity); err != nil {
+				return err
+			}
+		}
+		_, err = tx.ExecContext(r.Context(), `INSERT INTO delivery_received(round_id,product_id,quantity,received_by) VALUES(?,?,?,?)
+			ON CONFLICT(round_id,product_id) DO UPDATE SET quantity=excluded.quantity,received_by=excluded.received_by,updated_at=datetime('now','-3 hours')`,
+			round.ID, productID, quantity, u.ID)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	// Vuelve al control conservando la búsqueda y la página.
+	base := "/recepciones/" + strconv.FormatInt(id, 10) + "/entrega"
+	dest := sameOriginReferer(r)
+	if dest != base && !strings.HasPrefix(dest, base+"?") {
+		dest = base
+	}
+	return s.saved(w, r, dest+"#delivery-checklist")
+}
+
+// ---------- Cobranzas ----------
+
+type opsCollectionsData struct {
+	Round   int64
+	ShowAll bool
+	Q       string
+	Orders  []BillingOrder
+	Items   map[int64][]OrderItem
+	Pager   Pager
+	Summary BillingTotals
+	Hidden  map[string]string
+}
+
+func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
+	u := CurrentUser(r)
+	ctx := r.Context()
+	if !s.canViewCollections(r, u) {
+		return forbidden("El control de cobranzas está disponible para el organizador de pedidos y los administradores.")
+	}
+	d := &opsCollectionsData{Round: QueryID(r, "round", 0), ShowAll: QueryText(r, "status") == "all", Q: QueryText(r, "q")}
+	var one int
+	if d.Round > 0 && !u.IsAdmin {
+		err := s.DB.GetContext(ctx, &one, "SELECT 1 FROM rounds WHERE id=? AND collector_id=?", d.Round, u.ID)
+		if db.IsNoRows(err) {
+			return forbidden("Solo podés consultar cobranzas de los pedidos que organizaste.")
+		} else if err != nil {
+			return err
+		}
+	}
+	if d.Round > 0 {
+		err := s.DB.GetContext(ctx, &one, "SELECT 1 FROM rounds WHERE id=?", d.Round)
+		if db.IsNoRows(err) {
+			return notFound("Pedido inexistente.")
+		} else if err != nil {
+			return err
+		}
+	}
+	scope := "collector"
+	if u.IsAdmin {
+		scope = "all"
+	}
+	q, args := BillingQuery(scope, u.ID, d.Round, !d.ShowAll)
+	filtered := "SELECT * FROM (" + q + ") billing_rows"
+	if d.Q != "" {
+		filtered += " WHERE search_contains(name,?)=1"
+		args = append(args, d.Q)
+	}
+	var err error
+	if d.Pager, err = s.Paginate(r, &d.Orders, filtered+" ORDER BY ordered_at DESC,round_id DESC,name,id", args, 15, "p"); err != nil {
+		return err
+	}
+	ids := make([]int64, len(d.Orders))
+	for i, o := range d.Orders {
+		ids[i] = o.ID
+	}
+	if d.Items, err = s.LoadItems(ctx, ids); err != nil {
+		return err
+	}
+	if d.Summary, err = s.LoadBillingTotals(ctx, scope, u.ID, d.Round, false); err != nil {
+		return err
+	}
+	status := "pending"
+	if d.ShowAll {
+		status = "all"
+	}
+	d.Hidden = map[string]string{"return_to": "collections", "collection_round": strconv.FormatInt(d.Round, 10), "collection_status": status}
+	return s.Render(w, r, "collections", "Control de cobranzas", "collections", d)
+}
+
+// ---------- Pendientes ----------
+
+func (s *Server) pendingPage(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.LoadPending(r, 15, false)
+	if err != nil {
+		return err
+	}
+	return s.Render(w, r, "pending", "Mis pedidos pendientes", "pending", p)
+}

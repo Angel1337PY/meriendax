@@ -1,0 +1,75 @@
+# Convenciones del código Go
+
+Referencia funcional: el proyecto PHP (`app/`, `README.md`, `tests/*.php`). Ver también [plan-migracion-go.md](plan-migracion-go.md).
+
+## Reglas
+
+- **Textos de interfaz**: los mismos de PHP. No agregar leyendas informativas ni explicaciones nuevas (`AGENTS.md`). Sí mensajes de validación y error.
+- **Errores visibles**: `Fail("mensaje")` en una acción POST guarda el mensaje y vuelve a la pantalla de origen (Referer). `FailTo(ruta, msg)` vuelve a una ruta concreta. En GET, `notFound(msg)` / `forbidden(msg)` / `&HTTPError{Status, Message}` muestran la pantalla de mensaje.
+- **Acciones correctas**: `return s.saved(w, r, destino)` → "Cambios guardados." y 303.
+- **Transacciones**: toda acción que modifica datos va en `db.WithTx(ctx, s.DB, func(tx *sqlx.Tx) error {...})` (BEGIN IMMEDIATE). Validar dentro de la transacción lo que depende del estado (ronda abierta, permisos).
+- **SQL**: el mismo de PHP, con parámetros `?`. Scans con `sqlx` y etiquetas `db:"..."`. Tipos compartidos en `internal/app/models.go`.
+- **Formularios**: `FormText(r, campo, max, obligatorio)`, `FormInt(r, campo, min, max)`, `FormBool`, `PathID(r, "id")`, `QueryText`, `QueryID`. CSRF y límite de cuerpo ya los aplica el middleware.
+- **Permisos**: `s.RequireUser(h)`, `s.RequireAdmin(msg, h)`, `CanEditTeamOrders`, `CanRecordPayment`, `s.LoadOrderContext(r)` (lee `{id}` de la ruta).
+- **No ejecutar `go mod tidy` ni agregar dependencias.** Ya están `sqlx`, `modernc.org/sqlite`, `x/crypto`, `x/image`.
+
+## Plantillas (`web/templates`)
+
+- `layout.html` + todos los `partials/*.html` + **una** página `pages/<nombre>.html` que define `{{define "content"}}`.
+- `s.Render(w, r, "<página>", "<título>", "<pantalla>", data)`. La raíz de la plantilla es `*View` (`.User`, `.CSRF`, `.Screen`, `.Data`).
+- Pantalla (`screen`) marca la navegación: `home`, `history`, `collections`, `maintenance`, `users`, `system`, `login`, `guest`; dentro de una recepción: `order`, `summary`, `edit`, `add-person`, `delivery`.
+- Formularios POST: `<form method="post" action="/ruta">{{template "csrf" $}}…</form>` (`$` = View).
+- Parciales disponibles (`partials/common.html`, `partials/orders.html`):
+  - `csrf` (View), `pagination` (Pager), `search` (Search), `photo-thumb` (Product/PickerProduct),
+  - `payment-form` (dict `View`, `Order`, `Hidden`), `order-heading` y `order-tabs` (View cuyo `.Data` incrusta `*OrderContext`),
+  - `article-picker` (*EditorData), `pending` (dict `View`, `P` *PendingData).
+- Los nombres de `define` son globales entre parciales: prefijar los nuevos con el dominio (`catalog-…`, `rounds-…`). Cada dominio usa su propio archivo `partials/<dominio>.html`.
+- Funciones: `money`, `datetime`, `now`, `add`, `sub`, `mul`, `int`, `deref`, `dict`.
+- Clases CSS: las mismas de las vistas PHP (definidas en `web/tailwind.css`). Para recompilar: `tools/tailwindcss -i web/tailwind.css -o web/static/app.css --minify`.
+- htmx: `hx-boost` en `<body>`. No hace falta nada para formularios y enlaces. Los buscadores usan el parcial `search`. Enlaces a archivos (PDF) llevan `hx-boost="false"`.
+
+## Rutas
+
+| Dominio (archivo) | Método y ruta | Pantalla / acción PHP |
+| --- | --- | --- |
+| base (`auth.go`) | `GET /ingresar`, `POST /ingresar`, `POST /salir` | ingreso de administradores |
+| personas (`people.go`) | `GET /` sin persona (lista «¿Quién sos?»), `POST /yo`, `POST /yo/salir` | elegir y olvidar la persona del dispositivo |
+| PWA (`pwa.go`) | `GET /manifest.webmanifest`, `GET /sw.js`, `GET /offline` | instalación y pantalla sin conexión |
+| base (`users.go`) | `GET /usuarios` (Equipo), `POST /usuarios` (agregar persona), `POST /usuarios/{id}/aprobar|rol|contrasena|eliminar` | users, approve_user… |
+| base (`photos.go`) | `GET /fotos/{id}` | photo.php |
+| recepciones (`rounds.go`) | `GET /` con sesión (`homeUser`) | home |
+| | `GET /historial` | history |
+| | `GET /recepciones/nueva`, `POST /recepciones` (solo administradores) | organize, start |
+| | `GET /recepciones/{id}` | order |
+| | `POST /recepciones/{id}/cerrar`, `POST /recepciones/{id}/cancelar` | close, cancel |
+| | `GET /recepciones/{id}/personas/{uid}`, `POST /recepciones/{id}/personas/{uid}` | edit, save_order |
+| | `GET /recepciones/{id}/agregar` | add-person |
+| | `POST /recepciones/{id}/pedidos/{oid}/cancelar` | cancel_order |
+| | `POST /recepciones/{id}/pedidos/{oid}/pago` | payment (`return_to=collections` vuelve a `/cobranzas`) |
+| | `GET|POST /recepciones/{id}/invitados/{oid}` | guest-edit, save_guest_staff |
+| | `GET|POST /recepciones/{id}/invitados/{oid}/revisar` | guest-review, review_guest |
+| operaciones (`operations.go`) | `GET /recepciones/{id}/resumen` | summary |
+| | `GET /recepciones/{id}/reporte.pdf` | summary-report (Typst) |
+| | `GET /recepciones/{id}/entrega`, `POST /recepciones/{id}/entrega` | delivery, receive_delivery |
+| | `GET /cobranzas` (`?status=pending|all&round=`) | collections |
+| | `GET /pendientes` | pending |
+| catálogo (`catalog.go`) | `GET /catalogo` (`?venue=`) | maintenance |
+| | `POST /catalogo/locales` | venue |
+| | `GET /catalogo/articulos/nuevo?venue=`, `GET /catalogo/articulos/{id}` | product |
+| | `POST /catalogo/articulos`, `POST /catalogo/articulos/{id}/eliminar` | product, delete_product |
+
+## Pruebas
+
+- `internal/app/helpers_test.go`: `newTestApp(t)`, `a.login(nombre, admin)`, `c.get`, `c.post`, `c.follow`, `itoa`.
+- Cada dominio agrega `<dominio>_test.go` con los casos de `tests/*.php` que le corresponden.
+- `go vet ./... && go test ./...`.
+
+## Trabajo en paralelo
+
+Varias personas o agentes editan `internal/app` a la vez. Cada uno toca **solo sus archivos**: `<dominio>.go`, `<dominio>_test.go`, sus páginas en `web/templates/pages/` y `web/templates/partials/<dominio>.html`. Si `go build` falla por un archivo ajeno, esperar unos segundos y reintentar; no editarlo. Escribir cada archivo completo de una vez para que compile.
+
+## Identidad
+
+- Administradores: sesión con contraseña (`meriendax_sid`).
+- Personas del equipo: cookie `meriendax_persona` con su id, sin contraseña; `CurrentUser(r)` devuelve un `User` con `IsPerson=true` y permisos de persona común (su propio pedido y sus saldos).
+- Las personas se crean desde Equipo o con `meriendax create-users` (`{"users":["Ana","Beto"]}` por stdin), con `password_hash` = `app.NoPassword`.
