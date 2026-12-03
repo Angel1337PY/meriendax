@@ -1,6 +1,6 @@
 # Servidor Linux de MeriendaX
 
-Instalación principal: `http://192.168.209.194/`, puerto 80. Debian 13, Nginx y PHP 8.4-FPM. La contraseña SSH no se guarda en el proyecto.
+Dirección de ejemplo: `http://localhost/`, puerto 80. Debian 13, Nginx y PHP 8.4-FPM. Para acceder desde otro equipo, usar el nombre del servidor configurado en la red. La contraseña SSH no se guarda en el proyecto.
 
 ## Ubicaciones
 
