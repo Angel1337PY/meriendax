@@ -169,9 +169,9 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "cancelled", "el administrador cancela una recepción cerrada")
 
 	hist := admin.get("/historial?status=cancelled").Body
-	roundsExpect(t, strings.Contains(hist, "Pedido #1") && strings.Contains(hist, "Pedido #2") && strings.Contains(hist, "Cancelado"), "historial filtra por estado")
-	roundsExpect(t, !strings.Contains(admin.get("/historial?status=open").Body, "Pedido #1"), "historial excluye otros estados")
-	roundsExpect(t, strings.Contains(admin.get("/historial?q=otro").Body, "Pedido #2") && !strings.Contains(admin.get("/historial?q=otro").Body, "Pedido #1 "), "historial busca por organizador")
+	roundsExpect(t, strings.Contains(hist, "N.º 001") && strings.Contains(hist, "N.º 002") && strings.Contains(hist, "Cancelado"), "historial filtra por estado")
+	roundsExpect(t, !strings.Contains(admin.get("/historial?status=open").Body, "N.º 001"), "historial excluye otros estados")
+	roundsExpect(t, strings.Contains(admin.get("/historial?q=otro").Body, "N.º 002") && !strings.Contains(admin.get("/historial?q=otro").Body, "N.º 001"), "historial busca por organizador")
 }
 
 func TestRoundsRepeatOrders(t *testing.T) {
@@ -269,8 +269,8 @@ func TestRoundsCollectorOrders(t *testing.T) {
 	roundsExpect(t, other.get("/recepciones/1/agregar").Code == http.StatusForbidden, "un participante no accede al selector")
 	roundsExpect(t, admin.get("/recepciones/1/agregar").Code == 200 && strings.Contains(admin.get("/recepciones/1").Body, "Agregar pedido para otra persona"), "un administrador accede al selector")
 	list := collector.get("/recepciones/1/agregar?q=jOeL")
-	roundsExpect(t, list.Code == 200 && strings.Contains(list.Body, "/personas/2\"") && !strings.Contains(list.Body, "/personas/3\""), "busca personas sin distinguir mayúsculas")
-	roundsExpect(t, !strings.Contains(collector.get("/recepciones/1/agregar").Body, "/personas/5\""), "no ofrece cuentas pendientes")
+	roundsExpect(t, list.Code == 200 && strings.Contains(list.Body, "/personas/2#") && !strings.Contains(list.Body, "/personas/3#"), "busca personas sin distinguir mayúsculas")
+	roundsExpect(t, !strings.Contains(collector.get("/recepciones/1/agregar").Body, "/personas/5#"), "no ofrece cuentas pendientes")
 	roundsExpect(t, collector.get("/recepciones/1/personas/5").Code == http.StatusNotFound, "el editor rechaza cuentas pendientes")
 	roundsExpect(t, collector.get("/recepciones/1/personas/2").Code == 200, "abre un pedido nuevo para Joel")
 	form := roundsQty("1", "2")

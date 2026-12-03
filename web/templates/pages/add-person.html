@@ -1,8 +1,6 @@
 {{define "content"}}{{$d := .Data}}{{template "order-heading" .}}{{template "order-tabs" .}}
-<section class="card"><div class="section-title"><div><h1>Agregar pedido para otra persona</h1><p class="muted">Buscá una persona con cuenta aprobada y elegí los artículos que pidió. El pedido y su saldo quedarán a su nombre.</p></div><a href="/recepciones/{{$d.Round.ID}}">Volver al pedido</a></div>
-{{template "search" $d.Search}}
-<div class="table-scroll"><table><thead><tr><th>Persona</th><th>Pedido</th><th>Acción</th></tr></thead><tbody>
-{{range $d.People}}<tr><td><strong>{{.Name}}</strong></td><td>{{if .OrderID}}Ya tiene un pedido activo{{else}}Sin pedido activo{{end}}</td><td><a class="button secondary compact" href="/recepciones/{{$d.Round.ID}}/personas/{{.ID}}">{{if .OrderID}}Modificar pedido{{else}}Agregar pedido{{end}}</a></td></tr>
-{{end}}</tbody></table></div>
+<section class="card"><div class="list-toolbar"><h2>Agregar pedido para otra persona</h2>{{template "quick-search" $d.Search}}</div>
+
+<ul class="team-list">{{range $d.People}}<li class="team-row"><div class="team-who"><strong>{{.Name}}</strong><small class="muted">{{if .OrderID}}Ya tiene un pedido activo{{else}}Sin pedido activo{{end}}</small></div><a class="button secondary compact" href="/recepciones/{{$d.Round.ID}}/personas/{{.ID}}#order-editor">{{if .OrderID}}Modificar pedido{{else}}Agregar pedido{{end}}</a></li>{{end}}</ul>
 {{if not $d.People}}<p class="empty muted">No se encontraron personas con cuenta aprobada.</p>{{end}}
 {{template "pagination" $d.Pager}}</section>{{end}}

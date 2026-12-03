@@ -39,7 +39,10 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		Search  Search
 		Members []memberRow
 		Pager   Pager
-	}{Search: NewSearch(r, "")}
+		Admins  []memberRow
+		People  []memberRow
+		Pending []memberRow
+	}{Search: NewSearch(r, "Buscar por nombre")}
 	q := `SELECT u.id,u.name,u.is_admin,u.approval_status,u.created_at,u.registration_ip,u.registration_computer,u.registration_computer_source,
 		(SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id) order_count FROM users u`
 	var args []any
@@ -48,7 +51,7 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		args = append(args, data.Search.Q)
 	}
 	var err error
-	if data.Pager, err = s.Paginate(r, &data.Members, q+" ORDER BY (u.approval_status='pending') DESC,u.name,u.id", args, 15, "p"); err != nil {
+	if data.Pager, err = s.Paginate(r, &data.Members, q+" ORDER BY (u.approval_status='pending') DESC,u.is_admin DESC,u.name,u.id", args, 60, "p"); err != nil {
 		return err
 	}
 	me := CurrentUser(r)
@@ -57,6 +60,14 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		m.Self = m.ID == me.ID
 		if m.Linked, err = UserHasLinks(r.Context(), s.DB, m.ID); err != nil {
 			return err
+		}
+		switch {
+		case m.ApprovalStatus != "approved":
+			data.Pending = append(data.Pending, *m)
+		case m.IsAdmin:
+			data.Admins = append(data.Admins, *m)
+		default:
+			data.People = append(data.People, *m)
 		}
 	}
 	return s.Render(w, r, "users", "Equipo", "users", data)
@@ -103,7 +114,24 @@ func (s *Server) userAction(action string) HandlerFunc {
 					return err
 				}
 				if admin == 1 && !target.IsAdmin && !target.HasPassword {
-					return Fail("Asigná una contraseña antes de darle el rol de administrador.")
+					// Una persona sin contraseña pasa a administradora en el mismo paso en que recibe su contraseña.
+					password := r.PostForm.Get("new_password")
+					if password == "" {
+						return Fail("Asigná una contraseña antes de darle el rol de administrador.")
+					}
+					if !ValidPasswordLength(password) {
+						return Fail("La nueva contraseña debe tener entre 8 y 72 bytes.")
+					}
+					if password != r.PostForm.Get("password_confirmation") {
+						return Fail("La confirmación de contraseña no coincide.")
+					}
+					hash, err := HashPassword(password)
+					if err != nil {
+						return err
+					}
+					if _, err := tx.ExecContext(r.Context(), "UPDATE users SET password_hash=?,auth_token=? WHERE id=?", hash, randomHex(32), targetID); err != nil {
+						return err
+					}
 				}
 				if admin == 0 && target.IsAdmin {
 					if n, err := admins(); err != nil || n <= 1 {

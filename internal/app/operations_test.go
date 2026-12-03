@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"fmt"
 	"net/url"
 	"os"
 	"os/exec"
@@ -132,8 +133,8 @@ func TestOpsDelivery(t *testing.T) {
 	if res := person.get(base); res.Code != 403 || !strings.Contains(res.Body, "Solo el receptor puede controlar esta entrega.") {
 		t.Fatalf("participante en entrega: %d", res.Code)
 	}
-	if res := admin.get(base); res.Code != 403 {
-		t.Fatalf("administrador ajeno en entrega: %d", res.Code)
+	if res := admin.get(base); res.Code != 200 {
+		t.Fatalf("cualquier administrador controla la entrega: %d", res.Code)
 	}
 	res := person.post(base, url.Values{"product_id": {"1"}, "expected_quantity": {"4"}, "received_mode": {"all"}})
 	mustContain(t, person.follow(res).Body, "Solo el receptor puede controlar esta entrega.")
@@ -246,12 +247,12 @@ func TestOpsCollections(t *testing.T) {
 		t.Fatalf("recepción inexistente: %d", res.Code)
 	}
 	b = collector.get("/cobranzas?status=all").Body
-	mustContain(t, b, "Pedido #"+itoa(r1))
-	mustNotContain(t, b, "Pedido #"+itoa(r2), "Pedido #"+itoa(r3))
+	mustContain(t, b, roundMark(r1))
+	mustNotContain(t, b, roundMark(r2), roundMark(r3))
 
 	b = admin.get("/cobranzas?status=all").Body
-	mustContain(t, b, "Control de cobranzas", "Pedido #"+itoa(r1), "Pedido #"+itoa(r2))
-	mustNotContain(t, b, "Pedido #"+itoa(r3))
+	mustContain(t, b, "Control de cobranzas", roundMark(r1), roundMark(r2))
+	mustNotContain(t, b, roundMark(r3))
 	b = admin.get("/cobranzas?round=" + itoa(r1)).Body
 	mustContain(t, b, "Ver todos los pedidos")
 
@@ -276,8 +277,8 @@ func TestOpsPending(t *testing.T) {
 	a.opsOrder(cancelled, personID, "", "active", 0, opsItem{1, "Empanada de jamón", 5000, 4})
 
 	b := person.get("/pendientes").Body
-	mustContain(t, b, `id="my-pending-orders"`, "19/11/2026 15:54:12", `2 ×</span> Empanada de jamón`, "G. 7.000", "Pedido #"+itoa(round))
-	mustNotContain(t, b, "Pedido #"+itoa(cancelled), "4 × Empanada")
+	mustContain(t, b, `id="my-pending-orders"`, "19/11/2026 15:54:12", `2 ×</span> Empanada de jamón`, "G. 7.000", roundMark(round))
+	mustNotContain(t, b, roundMark(cancelled), "4 × Empanada")
 	a.S.DB.MustExec("UPDATE orders SET paid_amount=10000 WHERE id=?", order)
 	mustNotContain(t, person.get("/pendientes").Body, `id="my-pending-orders"`)
 }
@@ -417,3 +418,6 @@ func TestOpsSummaryReportFailure(t *testing.T) {
 		t.Fatalf("sin Typst: %d", res.Code)
 	}
 }
+
+// roundMark es la numeración visible de una recepción: "N.º 001".
+func roundMark(id int64) string { return fmt.Sprintf("N.º %03d", id) }

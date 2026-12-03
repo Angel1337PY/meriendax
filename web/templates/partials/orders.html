@@ -1,8 +1,6 @@
 {{/* Encabezado de una recepción. Recibe la View; .Data incrusta *OrderContext. */}}
 {{define "order-heading"}}{{$c := .Data}}{{$r := $c.Round}}<section class="round-heading"><div><div class="sheet-title"><h2>{{$r.VenueName}}</h2><span class="badge {{$r.Status}}">{{$c.StatusLabel}}</span></div><p class="muted">Recepciona {{$r.CollectorName}} · {{datetime $r.CreatedAt}}<span class="round-number">N.º {{printf "%03d" $r.ID}}</span></p></div>
-{{if or $c.Collector (and .User.IsAdmin (ne $r.Status "cancelled"))}}<div class="toolbar">
-{{if $c.Collector}}<a class="button primary" href="/recepciones/{{$r.ID}}/entrega#delivery-checklist">Control de entrega</a>{{end}}
-{{if or $c.Collector $c.CanRecordPayments}}<a class="button secondary" href="/cobranzas?round={{$r.ID}}">Control de cobranzas</a>{{end}}
+{{if and (or $c.Collector .User.IsAdmin) (ne $r.Status "cancelled")}}<div class="toolbar">
 {{if and (or $c.Collector .User.IsAdmin) $c.Open}}<form method="post" action="/recepciones/{{$r.ID}}/cerrar">{{template "csrf" .}}<button class="secondary" data-confirm="¿Cerrar el pedido? Ya no se podrán modificar pedidos; podrás seguir registrando pagos.">Cerrar pedido</button></form>{{end}}
 {{if or (and $c.Collector $c.Open) (and .User.IsAdmin (ne $r.Status "cancelled"))}}<form method="post" action="/recepciones/{{$r.ID}}/cancelar">{{template "csrf" .}}<button class="danger" data-confirm="¿Cancelar el pedido completo? Se conservará el historial y no se podrán registrar más pagos.">Cancelar pedido</button></form>{{end}}
 </div>{{end}}</section>
@@ -13,8 +11,7 @@
 <a href="/recepciones/{{$r.ID}}" {{if eq .Screen "order"}}aria-current="page"{{end}}>Pedidos del equipo</a>
 <a href="/recepciones/{{$r.ID}}/resumen" {{if eq .Screen "summary"}}aria-current="page"{{end}}>Resumen de artículos</a>
 {{if $c.Open}}<a href="/recepciones/{{$r.ID}}/personas/{{.User.ID}}" {{if and (eq .Screen "edit") (eq $c.EditID .User.ID)}}aria-current="page"{{end}}>Mi pedido</a>{{end}}
-{{if and $c.CanEditOrders $c.Open}}<a href="/recepciones/{{$r.ID}}/agregar" {{if or (eq .Screen "add-person") (and (eq .Screen "edit") (ne $c.EditID .User.ID))}}aria-current="page"{{end}}>Pedido para otra persona</a>{{end}}
-{{if $c.Collector}}<a href="/recepciones/{{$r.ID}}/entrega" {{if eq .Screen "delivery"}}aria-current="page"{{end}}>Entrega</a>{{end}}
+{{if or $c.Collector .User.IsAdmin}}<a href="/recepciones/{{$r.ID}}/entrega" {{if eq .Screen "delivery"}}aria-current="page"{{end}}>Entrega</a>{{end}}
 {{if or $c.Collector $c.CanRecordPayments}}<a href="/cobranzas?round={{$r.ID}}">Cobranzas</a>{{end}}
 </nav>{{end}}
 
@@ -25,7 +22,6 @@
 
 {{/* Mis pedidos pendientes. Recibe dict: View, P (*PendingData). */}}
 {{define "pending"}}{{$p := .P}}{{if $p.Debts}}<section class="card personal-debts" id="my-pending-orders" data-tour="pending"><div class="section-title"><div><h2>Mis pedidos pendientes</h2></div><strong class="debt-total">{{money $p.PendingTotal}}</strong></div>
-<p class="muted">Estos pedidos todavía tienen saldo por pagar. El organizador registra los pagos recibidos.</p>
 <div class="table-scroll"><table><thead><tr><th>Pedido / fecha</th><th>Detalle</th><th>Total</th><th>Pagado</th><th>Saldo pendiente</th></tr></thead><tbody>
-{{range $p.Debts}}<tr><td><a href="/recepciones/{{.RoundID}}">Pedido #{{.RoundID}}</a><div>{{.VenueName}}</div><small class="muted">{{datetime .OrderedAt}}</small></td><td>{{range index $p.DebtItems .ID}}<div class="item-line"><span class="qty">{{.Quantity}} ×</span> {{.ProductName}} <span class="muted">· {{money .UnitPrice}}</span></div>{{end}}</td><td class="amount">{{money .Total}}</td><td class="amount">{{money .PaidAmount}}</td><td class="amount">{{money .Balance}}</td></tr>{{end}}
+{{range $p.Debts}}<tr><td><a href="/recepciones/{{.RoundID}}"><span class="round-number">N.º {{printf "%03d" .RoundID}}</span> {{.VenueName}}</a><small class="muted">{{datetime .OrderedAt}}</small></td><td>{{range index $p.DebtItems .ID}}<div class="item-line"><span class="qty">{{.Quantity}} ×</span> {{.ProductName}} <span class="muted">· {{money .UnitPrice}}</span></div>{{end}}</td><td class="amount">{{money .Total}}</td><td class="amount">{{money .PaidAmount}}</td><td class="amount">{{money .Balance}}</td></tr>{{end}}
 </tbody></table></div>{{if $p.OnHome}}{{if gt $p.DebtPager.Pages 1}}<a class="button secondary" href="/pendientes">Ver todos mis pendientes ({{$p.DebtPager.Total}})</a>{{end}}{{else}}{{template "pagination" $p.DebtPager}}{{end}}</section>{{end}}{{end}}

@@ -302,6 +302,17 @@ Velo azul noche al 55%; un aro con radio 10px y borde blanco de 3px recorta el e
 ### Movimiento
 Transiciones de vista entre páginas (salida 120ms, entrada 260ms subiendo 10px, la barra queda fija), comandas que bajan, sellos que se estampan, total que late, diálogos que entran como hojas. Curva de asentamiento `cubic-bezier(.16, 1, .3, 1)`; curva de sello `cubic-bezier(.2, .9, .25, 1)`. Todo dentro de `prefers-reduced-motion: no-preference`: el estado final es siempre el estado visible.
 
+### Listas de trabajo (administración)
+
+- **Barra de lista** (`.list-toolbar`): título de la lista con su conteo en gris a la izquierda y, a la derecha, el **buscador compacto** (`quick-search`: campo con lupa, busca mientras se escribe, sin botón visible) y la acción secundaria de la lista. Reemplaza las tarjetas de búsqueda con etiqueta y botón "Buscar".
+- **Pestañas de filtro** (`.segmented`): grupo de enlaces sobre fondo de papel oscurecido; la opción activa es una pastilla blanca. Se usa para "Con saldo pendiente / Todos" y para elegir el local del catálogo, en lugar de desplegables con botón "Aplicar".
+- **Libro de cobranzas** (`.ledger`): una hoja por recepción con cabecera "N.º 012 Local · fecha" y su sello; una fila por persona con artículos en línea, Total / Pagado / Saldo en cifras condensadas, el sello del estado y, a la derecha, "Cobrar G. X" (marca el saldo exacto en un toque) más "Otro importe" que despliega el formulario de pago.
+- **Lista de catálogo** (`.catalog-list`): filas con nombre y descripción como enlace a la edición, precio en cifras condensadas, sello INACTIVO solo cuando corresponde y miniatura solo si hay foto. Eliminar un artículo vive en su pantalla de edición (zona de peligro), no en la lista.
+- **Lista de verificación de entrega** (`.check-list`): una fila por artículo con "recibido de pedido" (el recibido en bolígrafo), su sello y un campo numérico compacto con "Guardar cantidad" y "Marcar todo recibido" como botones secundarios.
+- **Lista de equipo** (`.team-list`): secciones Pendientes de aprobación, Personas y Administradores; cada fila muestra nombre y cantidad de pedidos, y las acciones de esa fila a la derecha ("Hacer administrador" pide la contraseña en el mismo paso).
+
+**The No Duplicate Path Rule.** Cada destino tiene una sola entrada visible por pantalla: si existe la pestaña o el ítem de la barra lateral, no se repite como botón "Volver…" ni en la cabecera.
+
 ## Do's and Don'ts
 
 ### Do:

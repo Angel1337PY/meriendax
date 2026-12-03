@@ -8,7 +8,7 @@
 {{define "search"}}<form method="get" action="{{.Action}}" class="inline-form list-filter" data-search
  hx-get="{{.Action}}" hx-trigger="input changed delay:400ms from:find input[name=q], search from:find input[name=q], submit" hx-target="#main" hx-select="#main" hx-swap="outerHTML" hx-replace-url="true">
 {{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}
-<label>{{.Label}}<input type="search" id="search-q" name="q" value="{{.Q}}" maxlength="100" placeholder="Escribí para buscar…"></label><button class="secondary">Buscar</button>{{if .Q}}<a data-clear-search href="{{.ClearURL}}">Limpiar búsqueda</a>{{end}}</form>{{end}}
+<label>{{.Label}}<input type="search" id="search-q" name="q" value="{{.Q}}" maxlength="100" placeholder="Escribí para buscar…"></label><button class="sr-only">Buscar</button>{{if .Q}}<a data-clear-search href="{{.ClearURL}}">Limpiar búsqueda</a>{{end}}</form>{{end}}
 
 {{/* Miniatura de la foto de un artículo. Recibe un Product (o algo con ID, Name, HasPhoto). */}}
 {{define "photo-thumb"}}{{if .HasPhoto}}<button type="button" class="photo-thumbnail" data-photo-preview="/fotos/{{.ID}}" data-photo-title="{{.Name}}" aria-label="Ver foto de {{.Name}}"><img src="/fotos/{{.ID}}" alt="{{.Name}}" loading="lazy" width="64" height="64"></button>{{else}}<span class="photo-placeholder" aria-label="Sin foto">Sin foto</span>{{end}}{{end}}
@@ -19,3 +19,6 @@
 <label>Importe recibido acumulado (G.)<input type="number" name="paid_amount" value="{{.Order.PaidAmount}}" min="0" max="1000000000" step="1" required></label>
 <label>Forma de pago<input name="payment_method" value="{{.Order.PaymentMethod}}" maxlength="80" placeholder="Efectivo, transferencia…"></label>
 <button class="primary compact">Guardar pago</button></form>{{end}}
+
+{{/* Buscador compacto para la cabecera de una lista. Recibe un Search. */}}
+{{define "quick-search"}}<form method="get" action="{{.Action}}" class="quick-search" data-search hx-get="{{.Action}}" hx-trigger="input changed delay:400ms from:find input[name=q], search from:find input[name=q], submit" hx-target="#main" hx-select="#main" hx-swap="outerHTML" hx-replace-url="true">{{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}<label class="sr-only" for="search-q">{{.Label}}</label><input id="search-q" name="q" type="search" value="{{.Q}}" maxlength="100" placeholder="{{.Label}}…"><button class="sr-only">Buscar</button></form>{{end}}

@@ -72,7 +72,7 @@ func (s *Server) catalogPage(w http.ResponseWriter, r *http.Request) error {
 		}
 		data.Venue = &v
 	}
-	data.Search = NewSearch(r, "Nombre del artículo")
+	data.Search = NewSearch(r, "Buscar artículo")
 	data.Search.Hidden["venue"] = strconv.FormatInt(data.VenueID, 10)
 	q := "SELECT " + catalogProductColumns + `,EXISTS(SELECT 1 FROM product_usage h WHERE h.product_id=p.id) was_used
 		FROM products p WHERE venue_id=?`
@@ -110,10 +110,17 @@ func (s *Server) productPage(w http.ResponseWriter, r *http.Request) error {
 		}
 		return err
 	}
+	var used bool
+	if product.ID != 0 {
+		if err := s.DB.GetContext(ctx, &used, "SELECT EXISTS(SELECT 1 FROM product_usage WHERE product_id=?) OR EXISTS(SELECT 1 FROM order_items WHERE product_id=?)", product.ID, product.ID); err != nil {
+			return err
+		}
+	}
 	return s.Render(w, r, "product", "Artículo", "maintenance", struct {
 		Product Product
 		Venue   Venue
-	}{product, venue})
+		WasUsed bool
+	}{product, venue, used})
 }
 
 func (s *Server) saveVenue(w http.ResponseWriter, r *http.Request) error {

@@ -95,7 +95,8 @@ func (s *Server) deliveryPage(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if !c.Collector {
+	// Controla la entrega quien recepciona o cualquier administrador.
+	if !c.Collector && !CurrentUser(r).IsAdmin {
 		return forbidden(deliveryForbidden)
 	}
 	d := &opsDeliveryData{OrderContext: c, Search: NewSearch(r, ""), CanReceive: c.Round.Status != "cancelled"}
@@ -131,7 +132,7 @@ func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		if round.CollectorID != u.ID {
+		if round.CollectorID != u.ID && !u.IsAdmin {
 			return Fail(deliveryForbidden)
 		}
 		if round.Status == "cancelled" {
@@ -202,6 +203,18 @@ type opsCollectionsData struct {
 	Pager   Pager
 	Summary BillingTotals
 	Hidden  map[string]string
+	Groups  []opsCollectionGroup
+	AllURL  string // cobranzas sin el filtro de recepción
+	Status  string // pending o all
+}
+
+// opsCollectionGroup reúne los pedidos de una misma recepción en Cobranzas.
+type opsCollectionGroup struct {
+	RoundID     int64
+	VenueName   string
+	OrderedAt   string
+	RoundStatus string
+	Orders      []BillingOrder
 }
 
 func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
@@ -257,6 +270,15 @@ func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
 		status = "all"
 	}
 	d.Hidden = map[string]string{"return_to": "collections", "collection_round": strconv.FormatInt(d.Round, 10), "collection_status": status}
+	d.Status = status
+	d.AllURL = "/cobranzas?status=" + status
+	for _, o := range d.Orders {
+		if n := len(d.Groups); n == 0 || d.Groups[n-1].RoundID != o.RoundID {
+			d.Groups = append(d.Groups, opsCollectionGroup{RoundID: o.RoundID, VenueName: o.VenueName, OrderedAt: o.OrderedAt, RoundStatus: o.RoundStatus})
+		}
+		g := &d.Groups[len(d.Groups)-1]
+		g.Orders = append(g.Orders, o)
+	}
 	return s.Render(w, r, "collections", "Control de cobranzas", "collections", d)
 }
 

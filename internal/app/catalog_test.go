@@ -179,7 +179,7 @@ func TestCatalogVenuesAndProducts(t *testing.T) {
 	if price != 7000 || desc != "Actualizada" || active {
 		t.Fatal("no se guardó la edición del artículo")
 	}
-	if p := c.get("/catalogo/articulos/1"); !strings.Contains(p.Body, "Editar artículo") || !strings.Contains(p.Body, "Artículo #1") {
+	if p := c.get("/catalogo/articulos/1"); !strings.Contains(p.Body, "Editar artículo") || !strings.Contains(p.Body, "N.º 001") {
 		t.Fatal("pantalla de edición")
 	}
 	if c.get("/catalogo/articulos/9999").Code != http.StatusNotFound {
@@ -284,9 +284,12 @@ func TestCatalogDeleteProduct(t *testing.T) {
 	a.S.DB.MustExec("INSERT INTO orders(round_id,user_id) VALUES(1,?)", uid)
 	a.S.DB.MustExec("INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES(1,1,'Empanada de jamón',5000,2),(1,2,'Empanada de carne',5000,1)")
 	a.S.DB.MustExec("DELETE FROM order_items WHERE product_id=2")
-	page := c.get("/catalogo?venue=1")
+	page := c.get("/catalogo/articulos/1")
 	if !strings.Contains(page.Body, "Usado en pedidos: solo se puede desactivar.") || strings.Contains(page.Body, `action="/catalogo/articulos/1/eliminar"`) {
-		t.Fatal("el listado ofrece eliminar un artículo usado")
+		t.Fatal("se ofrece eliminar un artículo usado")
+	}
+	if !strings.Contains(c.get("/catalogo/articulos/2").Body, "Usado en pedidos") {
+		t.Fatal("un artículo pedido y luego retirado sigue contando como usado")
 	}
 	for _, id := range []string{"1", "2"} {
 		if page := c.follow(c.post("/catalogo/articulos/"+id+"/eliminar", url.Values{"venue_id": {"1"}})); !strings.Contains(page.Body, "ya fue utilizado") {
