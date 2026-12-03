@@ -1,0 +1,484 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T23:17:57+00:00",
+  "title": "Design System: MeriendaX",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Azul tinta",
+        "canonical": "#1e2a4a",
+        "tonalRamp": [
+          "oklch(15% 0.047 267)",
+          "oklch(26% 0.058 267)",
+          "oklch(38% 0.052 267)",
+          "oklch(49% 0.041 267)",
+          "oklch(61% 0.030 267)",
+          "oklch(72% 0.019 267)",
+          "oklch(84% 0.009 267)",
+          "oklch(95% 0.009 267)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "#2c3a60",
+        "tonalRamp": [
+          "oklch(15% 0.046 268)",
+          "oklch(26% 0.059 268)",
+          "oklch(38% 0.066 268)",
+          "oklch(49% 0.054 268)",
+          "oklch(61% 0.041 268)",
+          "oklch(72% 0.029 268)",
+          "oklch(84% 0.016 268)",
+          "oklch(95% 0.010 268)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Tinta apagada",
+        "canonical": "#5c6378",
+        "tonalRamp": [
+          "oklch(15% 0.015 271)",
+          "oklch(26% 0.021 271)",
+          "oklch(38% 0.028 271)",
+          "oklch(49% 0.034 271)",
+          "oklch(61% 0.029 271)",
+          "oklch(72% 0.022 271)",
+          "oklch(84% 0.016 271)",
+          "oklch(95% 0.010 271)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel de comanda",
+        "canonical": "#f2eee4",
+        "tonalRamp": [
+          "oklch(15% 0.002 89)",
+          "oklch(26% 0.002 89)",
+          "oklch(38% 0.002 89)",
+          "oklch(49% 0.004 89)",
+          "oklch(61% 0.006 89)",
+          "oklch(72% 0.009 89)",
+          "oklch(84% 0.011 89)",
+          "oklch(95% 0.014 89)"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Hoja",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Regla",
+        "canonical": "#ddd6c6",
+        "tonalRamp": [
+          "oklch(15% 0.003 87)",
+          "oklch(26% 0.003 87)",
+          "oklch(38% 0.005 87)",
+          "oklch(49% 0.009 87)",
+          "oklch(61% 0.013 87)",
+          "oklch(72% 0.017 87)",
+          "oklch(84% 0.021 87)",
+          "oklch(95% 0.020 87)"
+        ]
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Regla suave",
+        "canonical": "#ebe6da",
+        "tonalRamp": [
+          "oklch(15% 0.003 88)",
+          "oklch(26% 0.003 88)",
+          "oklch(38% 0.003 88)",
+          "oklch(49% 0.005 88)",
+          "oklch(61% 0.008 88)",
+          "oklch(72% 0.011 88)",
+          "oklch(84% 0.014 88)",
+          "oklch(95% 0.016 88)"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Regla marcada",
+        "canonical": "#c9c1ae",
+        "tonalRamp": [
+          "oklch(15% 0.004 88)",
+          "oklch(26% 0.004 88)",
+          "oklch(38% 0.008 88)",
+          "oklch(49% 0.013 88)",
+          "oklch(61% 0.018 88)",
+          "oklch(72% 0.024 88)",
+          "oklch(84% 0.026 88)",
+          "oklch(95% 0.021 88)"
+        ]
+      },
+      "carbon": {
+        "role": "primary",
+        "displayName": "Rojo carbónico",
+        "canonical": "#c8102e",
+        "tonalRamp": [
+          "oklch(15% 0.081 22)",
+          "oklch(26% 0.119 22)",
+          "oklch(38% 0.157 22)",
+          "oklch(49% 0.195 22)",
+          "oklch(61% 0.182 22)",
+          "oklch(72% 0.144 22)",
+          "oklch(84% 0.106 22)",
+          "oklch(95% 0.068 22)"
+        ]
+      },
+      "carbon-dark": {
+        "role": "primary",
+        "displayName": "Rojo carbónico profundo",
+        "canonical": "#a20d25",
+        "tonalRamp": [
+          "oklch(15% 0.090 22)",
+          "oklch(26% 0.123 22)",
+          "oklch(38% 0.155 22)",
+          "oklch(49% 0.166 22)",
+          "oklch(61% 0.133 22)",
+          "oklch(72% 0.101 22)",
+          "oklch(84% 0.069 22)",
+          "oklch(95% 0.037 22)"
+        ]
+      },
+      "stamp-green": {
+        "role": "secondary",
+        "displayName": "Verde sello",
+        "canonical": "#2e7d4f",
+        "tonalRamp": [
+          "oklch(15% 0.042 155)",
+          "oklch(26% 0.061 155)",
+          "oklch(38% 0.081 155)",
+          "oklch(49% 0.100 155)",
+          "oklch(61% 0.093 155)",
+          "oklch(72% 0.073 155)",
+          "oklch(84% 0.054 155)",
+          "oklch(95% 0.035 155)"
+        ]
+      },
+      "ballpoint": {
+        "role": "tertiary",
+        "displayName": "Azul bolígrafo",
+        "canonical": "#3346c2",
+        "tonalRamp": [
+          "oklch(15% 0.097 270)",
+          "oklch(26% 0.132 270)",
+          "oklch(38% 0.167 270)",
+          "oklch(49% 0.184 270)",
+          "oklch(61% 0.148 270)",
+          "oklch(72% 0.113 270)",
+          "oklch(84% 0.078 270)",
+          "oklch(95% 0.042 270)"
+        ]
+      },
+      "ballpoint-halo": {
+        "role": "tertiary",
+        "displayName": "Halo bolígrafo",
+        "canonical": "#c9cffa",
+        "tonalRamp": [
+          "oklch(15% 0.009 279)",
+          "oklch(26% 0.009 279)",
+          "oklch(38% 0.013 279)",
+          "oklch(49% 0.024 279)",
+          "oklch(61% 0.035 279)",
+          "oklch(72% 0.046 279)",
+          "oklch(84% 0.057 279)",
+          "oklch(95% 0.052 279)"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Grafito",
+        "canonical": "#6b7083",
+        "tonalRamp": [
+          "oklch(15% 0.011 274)",
+          "oklch(26% 0.016 274)",
+          "oklch(38% 0.022 274)",
+          "oklch(49% 0.028 274)",
+          "oklch(61% 0.027 274)",
+          "oklch(72% 0.022 274)",
+          "oklch(84% 0.016 274)",
+          "oklch(95% 0.011 274)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Solo el titular de bienvenida de la pantalla de ingreso."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "h1 de página y nombre del local en la cabecera de recepción."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h2 de secciones y tarjetas."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corriente."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Mayúscula espaciada: encabezados de tabla, cabecera de artículos, etiquetas de totales."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Cifras de totales en Barlow Condensed tabular."
+      },
+      "mark": {
+        "displayName": "Mark",
+        "purpose": "Numeración N.º 012 en rojo carbónico."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "Texto de los sellos de estado."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-rest",
+        "value": "0 1px 1px rgb(30 42 74 / .04), 0 8px 18px -14px rgb(30 42 74 / .35)",
+        "purpose": "Hoja apoyada: tarjetas."
+      },
+      {
+        "name": "slip-rest",
+        "value": "0 1px 1px rgb(30 42 74 / .05), 0 10px 18px -14px rgb(30 42 74 / .4)",
+        "purpose": "Comanda apoyada en el talonario."
+      },
+      {
+        "name": "primary-ink",
+        "value": "0 3px 8px -3px rgb(162 13 37 / .45)",
+        "purpose": "Solo el botón primario."
+      },
+      {
+        "name": "just-placed-ring",
+        "value": "0 0 0 3px #c9cffa, 0 10px 18px -14px rgb(30 42 74 / .4)",
+        "purpose": "Comanda recién guardada."
+      },
+      {
+        "name": "overlay-menu",
+        "value": "0 18px 40px -12px rgb(14 20 38 / .6)",
+        "purpose": "Menú móvil en popover."
+      },
+      {
+        "name": "overlay-tour",
+        "value": "0 24px 48px -16px rgb(14 20 38 / .55)",
+        "purpose": "Tarjeta del tutorial."
+      },
+      {
+        "name": "tour-spotlight",
+        "value": "0 0 0 3px #fff, 0 0 0 9999px rgb(14 20 38 / .55)",
+        "purpose": "Aro del tutorial que recorta el elemento señalado."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-settle",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Asentamiento: comandas, hojas, diálogos, aro del tutorial, total."
+      },
+      {
+        "name": "ease-stamp",
+        "value": "cubic-bezier(.2, .9, .25, 1)",
+        "purpose": "Sellos y aviso de éxito."
+      },
+      {
+        "name": "slip-down",
+        "value": "420ms ease-settle; translateY(-14px) rotate(-1.2deg) to rest; stagger 40ms capped at 200ms",
+        "purpose": "Entrada de las comandas del talonario."
+      },
+      {
+        "name": "slip-placed",
+        "value": "720ms ease-settle; drop from -36px rotate(-3deg) scale(1.03), overshoot 2px; stamp at 520ms",
+        "purpose": "Comanda recién guardada."
+      },
+      {
+        "name": "stamp-press",
+        "value": "360ms ease-stamp; scale 1.7 rotate(-9deg) to scale .94 to rotate(-3deg)",
+        "purpose": "Estampado de sellos."
+      },
+      {
+        "name": "row-placed",
+        "value": "1600ms ease-out; #e6eafd to transparent",
+        "purpose": "Fila de tabla recién guardada."
+      },
+      {
+        "name": "total-tick",
+        "value": "220ms ease-settle; scale 1.12 and carbon flash at 50%",
+        "purpose": "Total en vivo del editor al cambiar."
+      },
+      {
+        "name": "view-transition",
+        "value": "out 120ms cubic-bezier(.4,0,1,1) fade up 4px; in 260ms ease-settle from 10px; rail pinned",
+        "purpose": "Navegación entre páginas (htmx globalViewTransitions)."
+      },
+      {
+        "name": "control-transition",
+        "value": "150ms ease",
+        "purpose": "Fondo, borde y sombra de botones, personas y navegación."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all of the above only under prefers-reduced-motion: no-preference",
+        "purpose": "El estado final es el estado visible."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "699px",
+        "purpose": "max-width: pestañas envuelven, talonario a una columna, filas de artículo en grilla, tutorial abajo."
+      },
+      {
+        "name": "rail-collapse",
+        "value": "899px",
+        "purpose": "max-width: barra lateral a barra superior con menú popover; totales 2x2."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "La acción principal de cada grupo, en rojo carbónico.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Elegir mi merienda</button>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-btn{font-family:var(--font-sans);font-weight:600;font-size:.9375rem;line-height:1.2;border:1px solid var(--color-ink);padding:.6875rem 1rem;border-radius:6px;cursor:pointer;background:#fff;color:var(--color-ink);transition:background-color .15s ease,box-shadow .15s ease,transform .15s ease}.ds-btn:hover{background:#f4f2ec}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:3px solid var(--color-ballpoint);outline-offset:2px}.ds-btn-primary{background:var(--color-carbon);border-color:var(--color-carbon);color:#fff;box-shadow:0 3px 8px -3px rgb(162 13 37/.45)}.ds-btn-primary:hover{background:var(--color-carbon-dark);border-color:var(--color-carbon-dark)}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acciones de apoyo: blanco con borde tinta.",
+      "html": "<button class=\"ds-btn\">Ver pedido del equipo</button>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-btn{font-family:var(--font-sans);font-weight:600;font-size:.9375rem;line-height:1.2;border:1px solid var(--color-ink);padding:.6875rem 1rem;border-radius:6px;cursor:pointer;background:#fff;color:var(--color-ink);transition:background-color .15s ease,box-shadow .15s ease,transform .15s ease}.ds-btn:hover{background:#f4f2ec}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:3px solid var(--color-ballpoint);outline-offset:2px}"
+    },
+    {
+      "name": "Botón peligroso",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Cancelar o borrar; pide confirmación.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Cancelar pedido</button>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-btn{font-family:var(--font-sans);font-weight:600;font-size:.9375rem;line-height:1.2;border:1px solid var(--color-ink);padding:.6875rem 1rem;border-radius:6px;cursor:pointer;background:#fff;color:var(--color-ink);transition:background-color .15s ease,box-shadow .15s ease,transform .15s ease}.ds-btn:hover{background:#f4f2ec}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:3px solid var(--color-ballpoint);outline-offset:2px}.ds-btn-danger{border-color:#e2a9b2;color:var(--color-carbon-dark)}.ds-btn-danger:hover{background:#fdf0f2}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Etiqueta arriba envolviendo el campo; foco en bolígrafo.",
+      "html": "<label class=\"ds-label\">Nombre<input class=\"ds-input\" value=\"Lucía\"></label>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-label{display:block;font-family:var(--font-sans);font-size:.875rem;font-weight:600;color:var(--color-ink)}.ds-input{display:block;font:inherit;font-size:1rem;font-weight:400;width:100%;box-sizing:border-box;border:1px solid #c9c1ae;background:#fff;border-radius:6px;padding:.625rem .75rem;color:var(--color-ink);margin-top:.375rem}.ds-input:focus{outline:3px solid #c9cffa;outline-offset:0;border-color:var(--color-ballpoint)}"
+    },
+    {
+      "name": "Sellos de estado",
+      "kind": "chip",
+      "refersTo": "badge-pending",
+      "description": "Estado estampado y rotado; la tinta da el significado.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-badge ds-pending\">Pendiente</span><span class=\"ds-badge ds-paid\">Pagado</span><span class=\"ds-badge ds-open\">Recepción activa</span><span class=\"ds-badge ds-cancelled\">Cancelado</span></div>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-row{display:flex;gap:1rem;flex-wrap:wrap;padding:.5rem}.ds-badge{display:inline-block;font-family:var(--font-numbers);font-weight:700;font-size:.9375rem;line-height:1;letter-spacing:.08em;text-transform:uppercase;padding:.3125rem .5rem .25rem;border:2px solid currentColor;border-radius:4px;transform:rotate(-3deg);white-space:nowrap;background:rgb(255 255 255/.6);color:var(--color-graphite)}.ds-pending{color:var(--color-carbon)}.ds-paid{color:var(--color-stamp-green)}.ds-open{color:var(--color-ballpoint)}.ds-cancelled{text-decoration:line-through;text-decoration-thickness:2px}"
+    },
+    {
+      "name": "Comanda",
+      "kind": "card",
+      "refersTo": "slip",
+      "description": "Hoja troquelada y numerada del talonario, con líneas, totales y sello.",
+      "html": "<div class=\"ds-pad\"><article class=\"ds-slip\"><span class=\"ds-num\">N.º 012</span><h3>Lucía Benítez</h3><ul class=\"ds-lines\"><li><span class=\"ds-qty\">2 ×</span> Chipa <span class=\"ds-price\">G. 10.000</span></li><li><span class=\"ds-qty\">1 ×</span> Cocido con leche <span class=\"ds-price\">G. 7.000</span></li></ul><div class=\"ds-totals\"><div><span>Total</span><strong>G. 17.000</strong></div><div><span>Pagado</span><strong>G. 0</strong></div><div><span>Saldo</span><strong class=\"ds-owed\">G. 17.000</strong></div></div><div class=\"ds-foot\"><span class=\"ds-badge\">Pendiente</span></div></article></div>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-pad{background:var(--color-paper);padding:1.5rem 1rem 1rem;font-family:var(--font-sans);color:var(--color-ink)}.ds-slip{position:relative;max-width:20rem;background:var(--color-sheet);border:1px solid var(--color-rule);border-top:0;border-radius:0 0 6px 6px;padding:1.5rem 1.125rem 1rem;box-shadow:0 1px 1px rgb(30 42 74/.05),0 10px 18px -14px rgb(30 42 74/.4)}.ds-slip::before{content:'';position:absolute;left:-1px;right:-1px;top:-6px;height:12px;background:radial-gradient(circle at 7px 0,transparent 4px,var(--color-sheet) 4.5px) 0 6px/14px 6px repeat-x,linear-gradient(var(--color-rule),var(--color-rule)) 0 6px/100% 1px no-repeat}.ds-num{position:absolute;top:.875rem;right:1rem;font-family:var(--font-numbers);font-weight:700;color:var(--color-carbon);font-size:1.0625rem;letter-spacing:.04em;font-variant-numeric:tabular-nums}.ds-slip h3{font-size:1.125rem;margin:0 0 .375rem;padding-right:4.5rem}.ds-lines{list-style:none;margin:0 0 .5rem;padding:.5rem 0;border-top:1px dashed var(--color-rule)}.ds-lines li{display:flex;gap:.5rem;padding:.125rem 0}.ds-qty{color:var(--color-ballpoint);font-weight:700;font-variant-numeric:tabular-nums}.ds-price{margin-left:auto;color:var(--color-ink-muted);font-variant-numeric:tabular-nums}.ds-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;border-top:1px solid var(--color-rule);padding-top:.625rem}.ds-totals span{display:block;font-size:.75rem;color:var(--color-ink-muted);text-transform:uppercase;letter-spacing:.06em}.ds-totals strong{font-family:var(--font-numbers);font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-owed{color:var(--color-carbon)}.ds-foot{margin-top:.75rem}.ds-badge{display:inline-block;font-family:var(--font-numbers);font-weight:700;font-size:.9375rem;line-height:1;letter-spacing:.08em;text-transform:uppercase;padding:.3125rem .5rem .25rem;border:2px solid currentColor;border-radius:4px;transform:rotate(-3deg);color:var(--color-carbon)}"
+    },
+    {
+      "name": "Tira de totales",
+      "kind": "custom",
+      "refersTo": "totals-strip",
+      "description": "Una hoja dividida por reglas discontinuas; el saldo en carbónico.",
+      "html": "<div class=\"ds-stats\"><div><span>Total del pedido</span><strong>G. 184.000</strong></div><div><span>Cobrado</span><strong>G. 120.000</strong></div><div><span>Saldo neto</span><strong class=\"ds-owed\">G. 64.000</strong></div><div><span>Personas</span><strong>11</strong></div></div>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--color-sheet);border:1px solid var(--color-rule);border-radius:8px;font-family:var(--font-sans);color:var(--color-ink)}.ds-stats>div{padding:1rem 1.25rem;border-left:1px dashed var(--color-rule)}.ds-stats>div:first-child{border-left:0}.ds-stats span{display:block;font-size:.8125rem;color:var(--color-ink-muted);text-transform:uppercase;letter-spacing:.06em}.ds-stats strong{display:block;font-family:var(--font-numbers);font-size:1.875rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:.25rem;white-space:nowrap}.ds-owed{color:var(--color-carbon)}"
+    },
+    {
+      "name": "Barra de navegación",
+      "kind": "nav",
+      "refersTo": "rail",
+      "description": "Barra azul tinta; el activo es una lengüeta blanca con punto carbónico.",
+      "html": "<nav class=\"ds-rail\"><a href=\"#\" aria-current=\"page\">Inicio</a><a href=\"#\">Historial de pedidos</a><a href=\"#\">Cobranzas</a><a href=\"#\">Catálogo</a></nav>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-rail{display:flex;flex-direction:column;gap:.125rem;width:15.5rem;background:var(--color-ink);padding:1rem;font-family:var(--font-sans)}.ds-rail a{color:#cdd3e4;text-decoration:none;font-weight:500;padding:.625rem .75rem;border-radius:6px;display:flex;align-items:center;justify-content:space-between;transition:background-color .15s ease,color .15s ease}.ds-rail a:hover{background:var(--color-ink-soft);color:#fff}.ds-rail a:focus-visible{outline:3px solid #c9cffa;outline-offset:2px}.ds-rail a[aria-current=page]{background:#fff;color:var(--color-ink);font-weight:700}.ds-rail a[aria-current=page]::after{content:'';width:.5rem;height:.5rem;border-radius:50%;background:var(--color-carbon)}"
+    },
+    {
+      "name": "Pestañas de sección",
+      "kind": "nav",
+      "refersTo": "section-tab-active",
+      "description": "Pestañas sobre regla tinta de 2px; la activa es una lengüeta tinta.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Pedidos del equipo</a><a href=\"#\">Resumen de artículos</a><a href=\"#\">Mi pedido</a></nav>",
+      "css": ":host{--color-ink:#1e2a4a;--color-ink-soft:#2c3a60;--color-ink-muted:#5c6378;--color-paper:#f2eee4;--color-sheet:#fff;--color-rule:#ddd6c6;--color-carbon:#c8102e;--color-carbon-dark:#a20d25;--color-stamp-green:#2e7d4f;--color-ballpoint:#3346c2;--color-graphite:#6b7083;--font-sans:Archivo,'Segoe UI',system-ui,sans-serif;--font-numbers:'Barlow Condensed',Archivo,sans-serif}.ds-tabs{display:flex;gap:.25rem;border-bottom:2px solid var(--color-ink);font-family:var(--font-sans)}.ds-tabs a{white-space:nowrap;padding:.625rem .875rem;text-decoration:none;color:var(--color-ink-muted);font-weight:600;border-radius:6px 6px 0 0}.ds-tabs a:hover{color:var(--color-ink);background:rgb(255 255 255/.6)}.ds-tabs a:focus-visible{outline:3px solid var(--color-ballpoint);outline-offset:2px}.ds-tabs a[aria-current=page]{background:var(--color-ink);color:#fff}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El talonario de comandas",
+    "overview": "**Creative North Star: \"El talonario de comandas\"**\n\nCada pedido es una comanda numerada y la recepción es el talonario. La interfaz se lee como la libreta de un copetín: una barra azul tinta sostiene la navegación, el fondo es papel de comanda y el trabajo ocurre sobre hojas blancas con el borde superior troquelado, como recién arrancadas del block. Los estados no son pastillas de color sino sellos de goma estampados, ligeramente torcidos, en las tintas que un mostrador realmente usa: rojo carbónico para lo que falta pagar, verde sello para lo pagado, azul bolígrafo para lo escrito a mano (cantidades y montos que la persona carga).\n\nLa densidad es de herramienta de trabajo, no de panel de métricas: navegación, tablas y controles son estándar y legibles; el carácter vive en tres firmas (troquel, sello, numeración N.º 012) y en las cifras tabulares condensadas. El mundo rechaza el panel SaaS genérico de tarjetas iguales y métricas gigantes. La copia es voseo rioplatense/paraguayo, sin leyendas que expliquen lo evidente.",
+    "keyCharacteristics": [
+      "Barra lateral azul tinta sobre papel de comanda; hojas blancas encima.",
+      "Borde superior troquelado en comandas, hojas de recepción y la tarjeta del tutorial.",
+      "Sellos de estado rotados (-3deg) en Barlow Condensed mayúscula, con borde del color de la tinta.",
+      "Numeración \"N.º 012\" en rojo carbónico, siempre con tres dígitos.",
+      "Cifras tabulares en todo monto, cantidad y fecha; totales en Barlow Condensed.",
+      "Movimiento físico y breve (la comanda baja, el sello se estampa, el total late), todo apagado bajo prefers-reduced-motion."
+    ],
+    "rules": [
+      {
+        "name": "The Three Inks Rule",
+        "body": "Rojo es deuda o acción principal, verde es saldado, azul es lo que escribió la persona. Un color fuera de su significado (un monto pagado en rojo, una acción en verde) es un error.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Red Button Rule",
+        "body": "Como máximo una acción primaria roja por grupo de acciones; las demás son secundarias (blanco con borde tinta) o peligrosas (blanco con texto carbónico profundo).",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Ledger Rule",
+        "body": "Toda cifra (montos en G., cantidades, fechas, paginación) usa números tabulares; los totales destacados van en Barlow Condensed. Una columna de montos que baila es un defecto.",
+        "section": "typography"
+      },
+      {
+        "name": "The Three-Digit Mark Rule",
+        "body": "La numeración de comandas y recepciones siempre se escribe \"N.º \" más el ID con tres dígitos (`%03d`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Stack Rule",
+        "body": "Una hoja apenas despega del papel; si una sombra se lee antes que el contenido, está mal. Las sombras grandes son solo para lo que se superpone a la página.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** usar las tres tintas solo por significado: carbónico para deuda y acción principal, verde sello para saldado, bolígrafo para lo que carga la persona.",
+      "**Do** marcar estados con el sello rotado (-3deg, borde 2px, Barlow Condensed mayúscula), no con pastillas de fondo lleno.",
+      "**Do** numerar comandas y recepciones como \"N.º 012\" en carbónico con tres dígitos.",
+      "**Do** poner números tabulares en todo monto, cantidad y fecha, y Barlow Condensed en los totales destacados.",
+      "**Do** dar a las hojas nuevas del talonario el borde troquelado y la sombra de papel apoyado.",
+      "**Do** escribir la animación de modo que el estado final sea el estado sin animación, y dejarla dentro de `prefers-reduced-motion: no-preference`.",
+      "**Do** escribir en voseo y conservar etiquetas de acciones y mensajes de validación o error."
+    ],
+    "donts": [
+      "**Don't** armar paneles de tarjetas iguales con métricas gigantes; los totales van en la tira dividida.",
+      "**Don't** agregar leyendas informativas sobre detalles técnicos o explicaciones del uso evidente; la única excepción es el tutorial de primera visita.",
+      "**Don't** usar verde para acciones ni rojo para montos saldados.",
+      "**Don't** poner más de un botón primario rojo por grupo de acciones.",
+      "**Don't** usar sombras grandes en hojas apoyadas; quedan para menú móvil, tutorial y vista de foto.",
+      "**Don't** usar scripts ni estilos en línea: la CSP es estricta (el SVG del talonario va como parcial de plantilla)."
+    ]
+  }
+}

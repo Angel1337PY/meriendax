@@ -33,10 +33,32 @@ function syncPaymentFields(root = document) {
   });
 }
 
+// Altura de la barra superior (en celular es fija): la usan los saltos a #order-editor y el tutorial.
+function measureRail() {
+  const rail = document.querySelector('.rail');
+  const sticky = rail && innerWidth < 900 && getComputedStyle(rail).position === 'sticky';
+  document.documentElement.style.setProperty('--rail-h', (sticky ? rail.offsetHeight : 0) + 'px');
+}
+
+// Al llegar con un ancla (#order-editor), vuelve a ubicarla cuando cargan las fuentes y termina la transición.
+function settleHash() {
+  if (!location.hash) return;
+  const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!target) return;
+  const go = () => target.scrollIntoView({ block: 'start' });
+  go();
+  document.fonts?.ready.then(() => setTimeout(go, 50));
+}
+
 function init(root) {
+  measureRail();
+  // La pestaña actual siempre a la vista cuando la fila se desplaza (celular).
+  document.querySelector('.section-nav a[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   updateTotal(root);
   syncPaymentFields(root);
+  settleHash();
 }
+addEventListener('resize', measureRail);
 
 // Confirmación de acciones.
 document.addEventListener('click', event => {
@@ -175,30 +197,44 @@ function showStep() {
   root.querySelector('[data-tour-skip]').hidden = last;
 
   const target = visibleTarget(step.dataset.target);
-  card.classList.remove('is-floating');
+  card.classList.remove('is-floating', 'at-top');
   if (!target) {
     ring.classList.remove('is-on');
     card.style.top = card.style.left = '';
     card.focus({ preventScroll: true });
     return;
   }
-  target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const mobile = innerWidth < 700;
+  // En celular la tarjeta ocupa el borde inferior: lo señalado se ubica arriba, debajo de la barra.
+  target.scrollIntoView({ block: mobile ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const place = () => {
     const r = target.getBoundingClientRect();
     const pad = 8;
+    const railH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-h')) || 0;
+    // El anillo se recorta a la parte visible, sin pasar debajo de la barra fija.
+    const top = Math.max(r.top - pad, railH + 4);
+    const bottom = Math.min(r.bottom + pad, innerHeight - 4);
     ring.classList.add('is-on');
-    ring.style.top = (r.top - pad) + 'px';
+    ring.style.top = top + 'px';
     ring.style.left = (r.left - pad) + 'px';
     ring.style.width = (r.width + pad * 2) + 'px';
-    ring.style.height = (r.height + pad * 2) + 'px';
-    if (innerWidth < 700) { card.style.top = card.style.left = ''; return; }
+    ring.style.height = Math.max(0, bottom - top) + 'px';
+    if (mobile) {
+      card.style.top = card.style.left = '';
+      card.classList.remove('at-top');
+      // La tarjeta va abajo o arriba, donde tape menos de lo señalado.
+      const ch = card.offsetHeight;
+      const coverBottom = Math.max(0, Math.min(r.bottom, innerHeight) - (innerHeight - ch - 16));
+      const coverTop = Math.max(0, (railH + 12 + ch) - Math.max(r.top, railH));
+      if (coverBottom > coverTop) card.classList.add('at-top');
+      return;
+    }
     card.classList.add('is-floating');
     const cw = card.offsetWidth, ch = card.offsetHeight;
     const below = r.bottom + pad + 14;
-    const top = below + ch < innerHeight ? below : Math.max(12, r.top - pad - 14 - ch);
-    const left = Math.min(Math.max(12, r.left), innerWidth - cw - 12);
-    card.style.top = top + 'px';
-    card.style.left = left + 'px';
+    const cardTop = below + ch < innerHeight ? below : Math.max(12, r.top - pad - 14 - ch);
+    card.style.top = cardTop + 'px';
+    card.style.left = Math.min(Math.max(12, r.left), innerWidth - cw - 12) + 'px';
   };
   place();
   setTimeout(place, 350);

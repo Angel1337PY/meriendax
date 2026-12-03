@@ -10,9 +10,9 @@
 <div data-step data-target="nav-catalog"><h2>Catálogo</h2><p>Mantené los locales, los artículos, sus precios y sus fotos.</p></div>
 </template>{{else}}<template id="tour-person" data-tour-auto>
 <div data-step><h2>Hola, {{.User.Name}}</h2><p>Pedir tu merienda lleva tres pasos. Te los mostramos.</p></div>
-<div data-step data-target="pick"><h2>1. Elegí tu merienda</h2><p>Cuando hay una recepción abierta, tocá este botón, poné las cantidades y guardá.</p></div>
-<div data-step data-target="team-order"><h2>2. Tu comanda queda en el talonario</h2><p>Ves tu pedido junto al del equipo y podés cambiarlo hasta que se cierre la recepción.</p></div>
-<div data-step data-target="pending"><h2>3. Cuentas claras</h2><p>Si te queda algo por pagar, aparece en Mis pedidos pendientes. El organizador registra los pagos.</p></div>
+<div data-step data-target="pick"><h2>Elegí tu merienda</h2><p>Cuando hay una recepción abierta, tocá este botón, poné las cantidades y guardá.</p></div>
+<div data-step data-target="team-order"><h2>Tu comanda queda en el talonario</h2><p>Ves tu pedido junto al del equipo y podés cambiarlo hasta que se cierre la recepción.</p></div>
+<div data-step data-target="pending"><h2>Cuentas claras</h2><p>Si te queda algo por pagar, aparece en Mis pedidos pendientes. El organizador registra los pagos.</p></div>
 <div data-step data-target="me"><h2>Este dispositivo te recuerda</h2><p>La próxima vez entrás directo. Si no sos vos, tocá acá para elegir otro nombre.</p></div>
 </template>{{end}}{{end}}
-<div class="tour" id="tour" hidden><div class="tour-ring" aria-hidden="true"></div><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1"><p class="tour-count" aria-live="polite"></p><div class="tour-body"></div><div class="tour-actions"><button type="button" class="link" data-tour-skip>Saltar</button><span><button type="button" class="secondary compact" data-tour-prev>Anterior</button> <button type="button" class="primary compact" data-tour-next>Siguiente</button></span></div></section></div>{{end}}
+<div class="tour" id="tour" hidden><div class="tour-ring" aria-hidden="true"></div><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1"><div class="tour-body"></div><div class="tour-actions"><p class="tour-count" aria-live="polite"></p><button type="button" class="link" data-tour-skip>Saltar</button><span><button type="button" class="secondary compact" data-tour-prev>Anterior</button> <button type="button" class="primary compact" data-tour-next>Siguiente</button></span></div></section></div>{{end}}

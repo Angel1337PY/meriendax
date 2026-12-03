@@ -39,6 +39,9 @@ func TestPeopleWithoutRegistration(t *testing.T) {
 	if !strings.Contains(home.Body, "Hola, Ana.") || !strings.Contains(home.Body, "No soy Ana") {
 		t.Fatal("el dispositivo no recuerda a la persona")
 	}
+	if res := visitor.get("/ingresar"); res.Code != 200 || !strings.Contains(res.Body, "Administradores") {
+		t.Fatal("un administrador debe poder ingresar desde un dispositivo con una persona elegida")
+	}
 	if visitor.get("/usuarios").Code != http.StatusForbidden || visitor.get("/recepciones/nueva").Code != http.StatusForbidden {
 		t.Fatal("una persona no debe administrar ni organizar")
 	}

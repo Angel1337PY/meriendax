@@ -1,5 +1,5 @@
 {{/* Encabezado de una recepción. Recibe la View; .Data incrusta *OrderContext. */}}
-{{define "order-heading"}}{{$c := .Data}}{{$r := $c.Round}}<section class="round-heading"><div><span class="badge {{$r.Status}}">{{$c.StatusLabel}}</span><h2>{{$r.VenueName}}</h2><p class="muted">Pedido #{{$r.ID}} · Recepciona {{$r.CollectorName}} · {{datetime $r.CreatedAt}}</p></div>
+{{define "order-heading"}}{{$c := .Data}}{{$r := $c.Round}}<section class="round-heading"><div><div class="sheet-title"><h2>{{$r.VenueName}}</h2><span class="badge {{$r.Status}}">{{$c.StatusLabel}}</span></div><p class="muted">Recepciona {{$r.CollectorName}} · {{datetime $r.CreatedAt}}<span class="round-number">N.º {{printf "%03d" $r.ID}}</span></p></div>
 {{if or $c.Collector (and .User.IsAdmin (ne $r.Status "cancelled"))}}<div class="toolbar">
 {{if $c.Collector}}<a class="button primary" href="/recepciones/{{$r.ID}}/entrega#delivery-checklist">Control de entrega</a>{{end}}
 {{if or $c.Collector $c.CanRecordPayments}}<a class="button secondary" href="/cobranzas?round={{$r.ID}}">Control de cobranzas</a>{{end}}
@@ -20,7 +20,7 @@
 
 {{/* Selector de artículos con cantidades. Recibe *EditorData. Debe ir dentro de un <form class="order-form">. */}}
 {{define "article-picker"}}<input type="hidden" data-order-base-total="{{.BaseTotal}}">
-<ul class="product-list" id="article-list">{{range .Products}}<li class="product-row" data-product-id="{{.ID}}">{{template "photo-thumb" .}}<div class="product-details"><strong>{{.DisplayName}}</strong><small>{{.Description}}{{if not .Active}} · Inactivo (pedido existente){{end}}</small></div><strong class="product-price">{{money .OrderPrice}}</strong><label class="product-quantity">Cantidad<input aria-label="Cantidad de {{.DisplayName}}" type="number" name="quantity[{{.ID}}]" value="{{.SavedQuantity}}" min="0" max="999" step="1" data-price="{{.OrderPrice}}" data-original-quantity="{{.SavedQuantity}}" required></label></li>{{end}}</ul>
+<div class="product-list-head" aria-hidden="true"><span>Artículo</span><span>Cantidad</span></div><ul class="product-list" id="article-list">{{range .Products}}<li class="product-row{{if not .HasPhoto}} no-photo{{end}}" data-product-id="{{.ID}}">{{if .HasPhoto}}{{template "photo-thumb" .}}{{end}}<div class="product-details"><strong>{{.DisplayName}}</strong><small>{{.Description}}{{if not .Active}} · Inactivo (pedido existente){{end}}</small></div><strong class="product-price">{{money .OrderPrice}}</strong><label class="product-quantity"><input aria-label="Cantidad de {{.DisplayName}}" type="number" name="quantity[{{.ID}}]" value="{{.SavedQuantity}}" min="0" max="999" step="1" data-price="{{.OrderPrice}}" data-original-quantity="{{.SavedQuantity}}" required></label></li>{{end}}</ul>
 {{if not .Products}}<p class="empty muted">No se encontraron artículos con ese nombre.</p>{{end}}{{end}}
 
 {{/* Mis pedidos pendientes. Recibe dict: View, P (*PendingData). */}}

@@ -23,7 +23,7 @@ func (s *Server) routesAuth(mux *http.ServeMux) {
 }
 
 func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) error {
-	if CurrentUser(r) != nil {
+	if u := CurrentUser(r); u != nil && !u.IsPerson {
 		redirect(w, r, "/")
 		return nil
 	}
