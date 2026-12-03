@@ -1,5 +1,5 @@
 {{/* Pedidos del equipo de una recepción. Recibe la View; .Data es *orderPageData. */}}
-{{define "rounds-order-list"}}{{$v := .}}{{$d := .Data}}{{$r := $d.Round}}<section><div class="section-title"><h2>Pedidos del equipo</h2><span class="muted">{{$d.Pager.Total}} pedidos</span></div>
+{{define "rounds-order-list"}}{{$v := .}}{{$d := .Data}}{{$r := $d.Round}}<section><div class="section-title"><h2>Pedidos del equipo <span class="muted count">{{$d.Pager.Total}} pedidos</span></h2>{{if and $d.CanEditOrders $d.Open}}<a class="button secondary compact" href="/recepciones/{{$r.ID}}/agregar">Agregar pedido para otra persona</a>{{end}}</div>
 {{if not $d.Orders}}<div class="empty"><h3>La mesa está lista</h3><p class="muted">No se encontraron pedidos para mostrar.</p></div>{{else}}
 <div class="pad">
 {{range $d.Orders}}{{$cancelled := .Cancelled}}{{$balance := .Balance}}<article class="slip{{if $cancelled}} is-cancelled{{end}}{{if eq .ID $v.Placed}} just-placed{{end}}" id="comanda-{{.ID}}"><span class="slip-number">N.º {{printf "%03d" .ID}}</span><h3>{{.Name}}</h3>
