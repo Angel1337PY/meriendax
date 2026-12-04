@@ -100,4 +100,18 @@ func TestNoticeKinds(t *testing.T) {
 	if got := sent("cancelada"); got != "/ana" {
 		t.Fatalf("la cancelación se avisa a quienes pidieron: %s", got)
 	}
+
+	// Aviso de prueba: solo a los dispositivos de quien lo pide.
+	admin.get("/ajustes/avisos")
+	if res := admin.post("/ajustes/avisos/prueba", nil); !strings.Contains(admin.follow(res).Body, "No tenés avisos activados") {
+		t.Fatal("sin dispositivos, la prueba debe avisar que no hay avisos activados")
+	}
+	admin.postJSON("/avisos", notifySubscription(t, srv.URL+"/admin"))
+	admin.get("/ajustes/avisos")
+	if res := admin.post("/ajustes/avisos/prueba", nil); !strings.Contains(admin.follow(res).Body, "Aviso de prueba enviado a 1 dispositivo.") {
+		t.Fatal("falta la confirmación del aviso de prueba")
+	}
+	if got := sent("prueba"); got != "/admin" {
+		t.Fatalf("la prueba va solo a quien la pide: %s", got)
+	}
 }

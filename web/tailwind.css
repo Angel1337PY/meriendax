@@ -602,6 +602,7 @@
   .notice-kinds input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--color-carbon); }
   .notice-kinds span { display: flex; flex-direction: column; }
   .notice-kinds small { font-size: .8125rem; font-weight: 400; }
+  .notice-test { margin: 1rem 0 0; padding-top: 1rem; border-top: 1px dashed var(--color-rule); }
 
   /* ---------- Equipo ---------- */
   .add-person-card { padding: 1.25rem 1.5rem; }

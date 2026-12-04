@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -63,6 +64,7 @@ func (s *Server) routesNotify(mux *http.ServeMux) {
 	mux.HandleFunc("POST /avisos/quitar", s.unsubscribePush)
 	mux.HandleFunc("GET /ajustes/avisos", s.RequireAdmin(noticesForbidden, s.noticeSettingsPage))
 	mux.HandleFunc("POST /ajustes/avisos", s.RequireAdmin(noticesForbidden, s.saveNoticeSettings))
+	mux.HandleFunc("POST /ajustes/avisos/prueba", s.RequireAdmin(noticesForbidden, s.sendTestNotice))
 }
 
 func readSubscription(r *http.Request) (push.Subscription, error) {
@@ -185,6 +187,24 @@ func (s *Server) saveNoticeSettings(w http.ResponseWriter, r *http.Request) erro
 	return s.saved(w, r, "/ajustes/avisos")
 }
 
+// sendTestNotice manda un aviso de prueba a los dispositivos de quien lo pide.
+func (s *Server) sendTestNotice(w http.ResponseWriter, r *http.Request) error {
+	u := CurrentUser(r)
+	var devices int
+	if err := s.DB.GetContext(r.Context(), &devices, "SELECT COUNT(*) FROM push_subscriptions WHERE user_id=?", u.ID); err != nil {
+		return err
+	}
+	if devices == 0 {
+		return Fail("No tenés avisos activados en ningún dispositivo.")
+	}
+	s.notifyUsers("test", Notice{Title: "Aviso de prueba", Body: "Los avisos de MeriendaX llegan a este dispositivo.", URL: "/ajustes/avisos", Tag: "prueba"}, []int64{u.ID})
+	msg := "Aviso de prueba enviado a 1 dispositivo."
+	if devices > 1 {
+		msg = "Aviso de prueba enviado a " + strconv.Itoa(devices) + " dispositivos."
+	}
+	return s.done(w, r, msg, "/ajustes/avisos")
+}
+
 // notifyAll envía el aviso a todos los dispositivos suscriptos, salvo los de except.
 func (s *Server) notifyAll(kind string, n Notice, except int64) {
 	s.notify(kind, n, "SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id<>?", except)
@@ -193,6 +213,7 @@ func (s *Server) notifyAll(kind string, n Notice, except int64) {
 // notifyUsers envía el aviso a los dispositivos de las personas indicadas.
 func (s *Server) notifyUsers(kind string, n Notice, users []int64) {
 	if len(users) == 0 {
+		s.Log.Info("aviso sin destinatarios", "tipo", kind)
 		return
 	}
 	q, args, err := sqlx.In("SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id IN (?)", users)
@@ -206,7 +227,11 @@ func (s *Server) notifyUsers(kind string, n Notice, users []int64) {
 // notify envía el aviso a las suscripciones que devuelve query, si su tipo está activado.
 // Corre en segundo plano; las suscripciones vencidas se borran.
 func (s *Server) notify(kind string, n Notice, query string, args ...any) {
-	if s.push == nil || !s.noticeEnabled(context.Background(), kind) {
+	if s.push == nil {
+		return
+	}
+	if !s.noticeEnabled(context.Background(), kind) {
+		s.Log.Info("aviso desactivado", "tipo", kind)
 		return
 	}
 	message, _ := json.Marshal(n)
@@ -224,6 +249,7 @@ func (s *Server) notify(kind string, n Notice, query string, args ...any) {
 			return
 		}
 		var wg sync.WaitGroup
+		var failed, gone atomic.Int64
 		limit := make(chan struct{}, 8)
 		for _, row := range rows {
 			wg.Add(1)
@@ -235,13 +261,16 @@ func (s *Server) notify(kind string, n Notice, query string, args ...any) {
 				err := s.push.Send(ctx, sub, message, 12*time.Hour)
 				switch {
 				case errors.Is(err, push.ErrGone):
+					gone.Add(1)
 					s.DB.ExecContext(ctx, "DELETE FROM push_subscriptions WHERE id=?", row.ID)
 				case err != nil:
-					s.Log.Warn("no se pudo enviar un aviso", "err", err)
+					failed.Add(1)
+					s.Log.Warn("no se pudo enviar un aviso", "tipo", kind, "err", err)
 				}
 			}(row)
 		}
 		wg.Wait()
+		s.Log.Info("aviso enviado", "tipo", kind, "dispositivos", len(rows), "fallidos", failed.Load(), "vencidos", gone.Load())
 	}()
 }
 

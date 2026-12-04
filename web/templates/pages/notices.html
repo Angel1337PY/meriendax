@@ -1,3 +1,4 @@
 {{define "content"}}{{$v := .}}<div class="page-heading"><h1>Avisos</h1></div>
 <section class="card notice-settings"><form method="post" action="/ajustes/avisos">{{template "csrf" $v}}<ul class="notice-kinds">{{range .Data}}<li><label class="check"><input type="checkbox" name="{{.Key}}" value="1" {{if .On}}checked{{end}}><span>{{.Label}}<small class="muted">{{.To}}</small></span></label></li>{{end}}</ul>
-<div class="form-foot"><button class="primary">Guardar</button></div></form></section>{{end}}
+<div class="form-foot"><button class="primary">Guardar</button></div></form>
+<form method="post" action="/ajustes/avisos/prueba" class="notice-test">{{template "csrf" $v}}<button class="secondary">Enviar aviso de prueba</button></form></section>{{end}}
