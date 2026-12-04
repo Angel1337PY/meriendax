@@ -27,6 +27,7 @@ var Asuncion = func() *time.Location {
 type View struct {
 	Title              string
 	Screen             string // clave de navegación: home, history, collections, maintenance, users, system, login, guest…
+	Nav                string // ítem del menú marcado; dentro de una recepción, Inicio o Historial
 	User               *User
 	CSRF               string
 	Flash              string
@@ -91,7 +92,10 @@ func (s *Server) RenderStatus(w http.ResponseWriter, r *http.Request, status int
 }
 
 func (s *Server) view(r *http.Request, title, screen string, data any) *View {
-	v := &View{Title: title, Screen: screen, User: CurrentUser(r), Version: s.Config.Version, Assets: s.assets, Path: r.URL.Path, Data: data}
+	v := &View{Title: title, Screen: screen, Nav: screen, User: CurrentUser(r), Version: s.Config.Version, Assets: s.assets, Path: r.URL.Path, Data: data}
+	if n, ok := data.(interface{ NavSection() string }); ok {
+		v.Nav = n.NavSection()
+	}
 	if sess := sessionFrom(r); sess != nil {
 		v.CSRF = sess.CSRF
 		if sess.Placed != 0 {

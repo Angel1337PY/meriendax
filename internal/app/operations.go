@@ -28,6 +28,10 @@ type opsSummaryData struct {
 	Search Search
 	Rows   []SummaryLine
 	Pager  Pager
+	Grand  struct {
+		Quantity int64 `db:"quantity"`
+		Total    int64 `db:"total"`
+	}
 }
 
 func (s *Server) summaryPage(w http.ResponseWriter, r *http.Request) error {
@@ -38,6 +42,10 @@ func (s *Server) summaryPage(w http.ResponseWriter, r *http.Request) error {
 	d := &opsSummaryData{OrderContext: c, Search: NewSearch(r, "")}
 	q, args := SummaryQuery(c.Round.ID, d.Search.Q)
 	if d.Pager, err = s.Paginate(r, &d.Rows, q, args, 15, "p"); err != nil {
+		return err
+	}
+	all, allArgs := SummaryQuery(c.Round.ID, "")
+	if err = s.DB.GetContext(r.Context(), &d.Grand, "SELECT COALESCE(SUM(quantity),0) quantity,COALESCE(SUM(total),0) total FROM ("+all+")", allArgs...); err != nil {
 		return err
 	}
 	return s.Render(w, r, "summary", "Resumen de artículos", "summary", d)

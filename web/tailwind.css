@@ -200,6 +200,7 @@
   td { padding: .875rem .75rem; border-bottom: 1px solid var(--color-rule-soft); vertical-align: top; }
   tbody tr:hover td { background: #fbfaf6; }
   td strong { font-size: 1rem; }
+  tfoot th, tfoot td { border-top: 2px solid var(--color-ink); font-weight: 700; padding-top: .75rem; }
   .amount { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
   .amount small { display: block; font-weight: 500; color: var(--color-carbon); }
   .amount .badge { margin-top: .5rem; display: table; }
@@ -247,7 +248,8 @@
   .active-order p { margin: 0; }
   .active-order > :not(.toolbar, .slip-number) { grid-column: 1; }
   .active-order .toolbar { grid-column: 2; grid-row: 1 / span 4; align-self: end; }
-  @media (max-width: 699px) { .active-order { grid-template-columns: minmax(0, 1fr); } .active-order .toolbar { grid-column: 1; grid-row: auto; margin-top: 1rem; } .active-order .toolbar .button { flex: 1; } }
+  .active-order > .home-status { grid-column: 1 / -1; grid-row: 5; }
+  @media (max-width: 699px) { .active-order { grid-template-columns: minmax(0, 1fr); } .active-order .toolbar { grid-column: 1; grid-row: auto; margin-top: 1rem; } .active-order .toolbar .button { flex: 1; } .active-order > .home-status { grid-row: auto; } }
   .action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
   .action-card { display: flex; flex-direction: column; align-items: flex-start; }
   .action-card p { flex: 1; }
@@ -337,6 +339,13 @@
     .date { display: none; }
     .pad { grid-template-columns: minmax(0, 1fr); }
     .section-nav { flex-wrap: nowrap; overflow-x: auto; gap: 0; }
+    .section-nav.overflows:not(.at-end) { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+    .personal-debts table, .personal-debts tbody { display: block; }
+    .personal-debts thead { display: none; }
+    .personal-debts tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--color-rule-soft); }
+    .personal-debts td { display: block; padding: 0; border: 0; text-align: left; }
+    .personal-debts td:nth-child(-n+2) { grid-column: 1 / -1; }
+    .personal-debts td.amount::before { content: attr(data-label); display: block; font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-ink-muted); font-family: var(--font-sans); font-weight: 400; }
     .section-nav a { flex: 1 0 auto; max-width: 9rem; text-align: center; white-space: normal; line-height: 1.2; padding: .5rem .5rem; font-size: .8125rem; display: flex; align-items: center; justify-content: center; border-radius: 6px 6px 0 0; }
   }
 
@@ -438,7 +447,15 @@
   .ledger-amounts { display: grid; grid-template-columns: repeat(3, minmax(5.5rem, 1fr)); gap: .5rem 1.25rem; margin: 0; }
   .ledger-amounts dt { font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-ink-muted); }
   .ledger-amounts dd { margin: 0; font-family: var(--font-numbers); font-weight: 700; font-size: 1.125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .ledger-amounts dd.owed { color: var(--color-carbon); }
+  .home-status { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px dashed var(--color-rule); }
+  .home-status dt { font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-ink-muted); }
+  .home-status dd { margin: 0; font-family: var(--font-numbers); font-weight: 700; font-size: 1.375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .home-status dd.owed { color: var(--color-carbon); }
+  .home-status dd.refund { color: var(--color-ballpoint); }
+  .home-collections { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .home-collections h2 { margin: 0; }
+  .home-collections .home-status { margin-top: .75rem; }
+  .ledger-amounts dd.owed, .personal-debts td.owed { color: var(--color-carbon); }
   .ledger-state { justify-self: start; }
   .ledger-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem .75rem; }
   .ledger-actions form { margin: 0; }

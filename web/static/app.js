@@ -120,11 +120,21 @@ function init(root) {
   measureRail();
   // La pestaña actual siempre a la vista cuando la fila se desplaza (celular).
   document.querySelector('.section-nav a[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  document.querySelectorAll('.section-nav').forEach(markTabsOverflow);
   document.querySelectorAll('form.order-form').forEach(renderOrder);
   syncPaymentFields(root);
   settleHash();
 }
-addEventListener('resize', measureRail);
+addEventListener('resize', () => { measureRail(); document.querySelectorAll('.section-nav').forEach(markTabsOverflow); });
+
+// Pestañas que no entran (celular): se desvanecen a la derecha hasta llegar al final.
+function markTabsOverflow(nav) {
+  nav.classList.toggle('overflows', nav.scrollWidth > nav.clientWidth + 1);
+  nav.classList.toggle('at-end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
+}
+document.addEventListener('scroll', event => {
+  if (event.target.matches?.('.section-nav')) markTabsOverflow(event.target);
+}, true);
 
 // Botones − y + de la cantidad de un artículo.
 document.addEventListener('click', event => {

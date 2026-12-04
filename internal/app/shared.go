@@ -77,6 +77,14 @@ type OrderContext struct {
 	EditID            int64 // usuario cuyo pedido se edita (pestaña "Mi pedido" / "Pedido para otra persona")
 }
 
+// NavSection marca en el menú desde dónde se llega a la recepción: Inicio si está abierta, Historial si no.
+func (c *OrderContext) NavSection() string {
+	if c.Open {
+		return "home"
+	}
+	return "history"
+}
+
 // RoundByID carga una recepción con el nombre de quien la recepciona.
 func (s *Server) RoundByID(ctx context.Context, q sqlx.QueryerContext, id int64) (*Round, error) {
 	var round Round

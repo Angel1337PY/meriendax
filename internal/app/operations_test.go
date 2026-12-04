@@ -92,7 +92,7 @@ func TestOpsSummary(t *testing.T) {
 	if res.Code != 200 {
 		t.Fatalf("resumen: %d", res.Code)
 	}
-	mustContain(t, res.Body, "Resumen para el local", "Açaí con frutas", "<td>5</td>", "G. 25.000", "Empanada de carne", "G. 4.000",
+	mustContain(t, res.Body, "Resumen para el local", "Açaí con frutas", `<td class="amount">5</td>`, "G. 25.000", "Empanada de carne", "G. 4.000",
 		`href="/recepciones/`+itoa(round)+`/reporte.pdf" target="_blank" rel="noopener" hx-boost="false"`, `aria-current="page">Resumen de artículos`)
 	mustNotContain(t, res.Body, "NO_DEBE_SALIR_CANCELADO")
 

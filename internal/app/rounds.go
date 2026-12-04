@@ -57,9 +57,36 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	data := struct {
-		Active  *Round
-		Pending *PendingData
-	}{active, pending}
+		Active      *Round
+		Pending     *PendingData
+		Manages     bool          // administra o recepciona la recepción activa
+		Orders      int64         // pedidos vigentes de la recepción activa
+		Round       BillingTotals // importes de la recepción activa
+		Collections *BillingTotals
+	}{Active: active, Pending: pending}
+	u := CurrentUser(r)
+	if active != nil && CanEditTeamOrders(u, active) {
+		data.Manages = true
+		if err := s.DB.GetContext(r.Context(), &data.Orders, "SELECT COUNT(*) FROM orders WHERE round_id=? AND status='active'", active.ID); err != nil {
+			return err
+		}
+		if data.Round, err = s.LoadBillingTotals(r.Context(), "all", 0, active.ID); err != nil {
+			return err
+		}
+	}
+	if s.canViewCollections(r, u) {
+		scope := "collector"
+		if u.IsAdmin {
+			scope = "all"
+		}
+		t, err := s.LoadBillingTotals(r.Context(), scope, u.ID, 0)
+		if err != nil {
+			return err
+		}
+		if t.Pending > 0 || t.Refund > 0 {
+			data.Collections = &t
+		}
+	}
 	return s.Render(w, r, "home", "Inicio", "home", data)
 }
 
