@@ -145,13 +145,24 @@ document.addEventListener('click', event => {
   }
 });
 
-// Confirmación de acciones.
+// Confirmación de acciones con consecuencias: un diálogo propio con el impacto y la acción nombrada.
 document.addEventListener('click', event => {
   const button = event.target.closest('button[data-confirm]');
-  if (button && !window.confirm(button.dataset.confirm)) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
+  if (!button) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const dialog = document.getElementById('confirm-dialog');
+  if (!dialog?.showModal) {
+    if (window.confirm(button.dataset.confirm)) button.form.requestSubmit(button);
+    return;
   }
+  dialog.querySelector('#confirm-text').textContent = button.dataset.confirm;
+  const ok = dialog.querySelector('#confirm-ok');
+  ok.textContent = button.textContent.trim();
+  ok.className = button.classList.contains('danger') ? 'danger' : 'primary';
+  dialog.returnValue = '';
+  dialog.onclose = () => { if (dialog.returnValue === 'ok') button.form.requestSubmit(button); };
+  dialog.showModal();
 }, true);
 
 document.addEventListener('change', event => {

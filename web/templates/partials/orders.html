@@ -1,8 +1,8 @@
 {{/* Encabezado de una recepción. Recibe la View; .Data incrusta *OrderContext. */}}
 {{define "order-heading"}}{{$c := .Data}}{{$r := $c.Round}}<section class="round-heading"><div><div class="sheet-title"><h2>{{$r.VenueName}}</h2><span class="badge {{$r.Status}}">{{$c.StatusLabel}}</span></div><p class="muted">Recepciona {{$r.CollectorName}} · {{datetime $r.CreatedAt}}<span class="round-number">N.º {{printf "%03d" $r.ID}}</span></p></div>
 {{if and (or $c.Collector .User.IsAdmin) (ne $r.Status "cancelled")}}<div class="toolbar">
-{{if and (or $c.Collector .User.IsAdmin) $c.Open}}<form method="post" action="/recepciones/{{$r.ID}}/cerrar">{{template "csrf" .}}<button class="secondary" data-confirm="¿Cerrar el pedido? Ya no se podrán modificar pedidos; podrás seguir registrando pagos.">Cerrar pedido</button></form>{{end}}
-{{if or (and $c.Collector $c.Open) (and .User.IsAdmin (ne $r.Status "cancelled"))}}<form method="post" action="/recepciones/{{$r.ID}}/cancelar">{{template "csrf" .}}<button class="danger" data-confirm="¿Cancelar el pedido completo? Se conservará el historial y no se podrán registrar más pagos.">Cancelar pedido</button></form>{{end}}
+{{if and (or $c.Collector .User.IsAdmin) $c.Open}}<form method="post" action="/recepciones/{{$r.ID}}/cerrar">{{template "csrf" .}}<button class="secondary" data-confirm="¿Cerrar la recepción N.º {{printf "%03d" $r.ID}}? Nadie podrá cambiar su pedido; los pagos se siguen registrando.">Cerrar recepción</button></form>{{end}}
+{{if or (and $c.Collector $c.Open) (and .User.IsAdmin (ne $r.Status "cancelled"))}}<form method="post" action="/recepciones/{{$r.ID}}/cancelar">{{template "csrf" .}}<button class="danger" data-confirm="¿Cancelar la recepción N.º {{printf "%03d" $r.ID}}? Se cancelan todos sus pedidos y lo cobrado queda a devolver.">Cancelar recepción</button></form>{{end}}
 </div>{{end}}</section>
 {{if $r.Observation}}<section class="card round-observation"><h2>Observación del organizador</h2><p>{{$r.Observation}}</p></section>{{end}}{{end}}
 

@@ -186,7 +186,7 @@ func TestRoundsRepeatOrders(t *testing.T) {
 	roundsOK(admin, "/recepciones/1/pedidos/1/cancelar", nil)
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "open", "la recepción permanece abierta")
 	screen := person.get("/recepciones/1/personas/2")
-	roundsExpect(t, screen.Code == 200 && strings.Contains(screen.Body, "podés elegir artículos para un nuevo pedido"), "editor abierto aunque haya un cancelado")
+	roundsExpect(t, screen.Code == 200 && strings.Contains(screen.Body, "podés elegir artículos para uno nuevo"), "editor abierto aunque haya un cancelado")
 	roundsExpect(t, strings.Contains(screen.Body, `<output id="order-total">G. 0</output>`), "el nuevo pedido no arrastra el total cancelado")
 	roundsExpect(t, other.get("/recepciones/1/personas/3").Code == 200, "la cancelación no bloquea a los demás")
 	form := roundsQty("1", "2")
@@ -397,7 +397,7 @@ func TestRoundsPagination(t *testing.T) {
 	roundsExpect(t, len(h1) == 15 && len(h2) == 15 && h1[14] != h2[0] && h1[0] == itoa(roundID), "historial paginado sin solapamientos")
 	roundsExpect(t, strings.Contains(admin.get("/historial?p=99999").Body, "Página 8 de 8"), "página fuera de rango se ajusta")
 	order := admin.get("/recepciones/" + itoa(roundID)).Body
-	roundsExpect(t, len(regexp.MustCompile(`/pedidos/\d+/cancelar"`).FindAllString(order, -1)) == 15, "pedidos del equipo paginados")
+	roundsExpect(t, len(regexp.MustCompile(`id="comanda-\d+"`).FindAllString(order, -1)) == 15, "pedidos del equipo paginados")
 	home := participant.get("/").Body
 	roundsExpect(t, !strings.Contains(home, `class="order-form"`) && !strings.Contains(home, `class="history"`), "el inicio no carga selector ni historial")
 }
