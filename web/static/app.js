@@ -281,6 +281,17 @@ document.addEventListener('htmx:beforeRequest', event => {
   window.location.assign(config.path);
 });
 
+// Barra de carga mientras hay pedidos al servidor en curso.
+let pendingRequests = 0;
+function setLoading(delta) {
+  pendingRequests = delta === null ? 0 : Math.max(0, pendingRequests + delta);
+  document.documentElement.classList.toggle('is-loading', pendingRequests > 0);
+}
+document.addEventListener('htmx:beforeSend', () => setLoading(1));
+document.addEventListener('htmx:afterRequest', () => setLoading(-1));
+document.addEventListener('htmx:historyRestore', () => setLoading(null));
+window.addEventListener('pageshow', () => setLoading(null));
+
 // Vista ampliada de fotos.
 document.addEventListener('click', event => {
   const dialog = document.getElementById('photo-preview');
