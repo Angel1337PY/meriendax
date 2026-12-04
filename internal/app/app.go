@@ -12,6 +12,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
+	"meriendax/internal/push"
 	"meriendax/web"
 )
 
@@ -20,6 +21,8 @@ type Config struct {
 	DataDir string
 	Version string
 	Typst   string // ejecutable de Typst para el reporte PDF
+	// PushContact es el contacto VAPID (mailto: o https:) que se informa a los servicios de avisos.
+	PushContact string
 }
 
 // Server atiende las solicitudes HTTP.
@@ -30,6 +33,9 @@ type Server struct {
 	pages   *templates
 	reports *reportLimiter
 	assets  string // hash corto del contenido de los archivos estáticos, para invalidar la caché
+	push    *push.Sender
+	// pushDone, si está, se llama al terminar cada envío de avisos (pruebas).
+	pushDone func()
 }
 
 // New prepara el servidor y carga las plantillas embebidas.
@@ -44,6 +50,9 @@ func New(db *sqlx.DB, cfg Config, log *slog.Logger) (*Server, error) {
 	}
 	s.pages = t
 	s.assets = assetHash(web.FS)
+	if err := s.setupPush(); err != nil {
+		return nil, err
+	}
 	return s, nil
 }
 

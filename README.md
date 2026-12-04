@@ -23,6 +23,16 @@ docker compose exec -e MERIENDAX_PASSWORD='una-clave-segura' meriendax meriendax
 
 Después, desde **Equipo**, el administrador agrega a cada persona con su nombre.
 
+### Avisos en el celular (Web Push)
+
+Cada persona puede tocar **Activar avisos** en el menú para recibir un aviso cuando se abre una recepción nueva (quien la abre no lo recibe). Requisitos:
+
+- **HTTPS**: los navegadores solo permiten avisos en un sitio seguro (o en `localhost`). Publicar MeriendaX detrás de un proxy con certificado, por ejemplo Caddy o un túnel.
+- **iPhone y iPad** (iOS 16.4 o posterior): primero hay que instalar la app con *Compartir → Agregar a inicio* y activar los avisos desde ahí. En Android y en computadoras funciona también en el navegador.
+- **Contacto VAPID**: `MERIENDAX_PUSH_CONTACT` (o `--push-contact`) con un `mailto:` o `https:` del responsable; Apple lo exige. Por defecto se usa `mailto:meriendax@localhost`.
+
+Las claves VAPID se generan solas la primera vez y se guardan en la base (`app_settings`). Si se pierden, cada dispositivo tiene que volver a activar los avisos. El servidor necesita salida a Internet por HTTPS hacia los servicios de avisos (Google, Mozilla, Apple).
+
 ### Importar la base de la versión anterior
 
 Copiar el archivo SQLite (con el servicio anterior detenido) y ejecutar:
@@ -77,6 +87,7 @@ El reporte PDF necesita el binario de Typst (`--typst` o `MERIENDAX_TYPST`).
 | `internal/app` | Rutas, pantallas, acciones, sesiones y seguridad. |
 | `internal/db` | SQLite, migraciones (`migrations/*.sql`) y funciones de búsqueda. |
 | `internal/importer` | Importación de la base anterior. |
+| `internal/push` | Envío de avisos Web Push (VAPID y cifrado RFC 8291). |
 | `web/templates`, `web/static` | Plantillas, estilos, scripts, fuentes, íconos y service worker. |
 | `reports` | Plantilla Typst del reporte para el local. |
 | `docs` | Convenciones del código y plan de la migración. |

@@ -93,6 +93,7 @@ func (s *Server) startRound(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	s.notifyRoundOpened(newID, CurrentUser(r).ID)
 	return s.saved(w, r, roundPath(newID))
 }
 

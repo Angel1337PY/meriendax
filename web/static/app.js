@@ -307,6 +307,93 @@ document.addEventListener('close', event => {
 if (window.htmx) htmx.onLoad(root => { init(root); maybeStartTour(); }); else document.addEventListener('DOMContentLoaded', () => { init(document); maybeStartTour(); });
 
 // Aplicación instalable: el service worker solo funciona en HTTPS o localhost.
+// ---------- Avisos (Web Push) ----------
+// El botón "Activar avisos" aparece solo donde el navegador puede recibirlos
+// (en iPhone y iPad, con la aplicación instalada en la pantalla de inicio).
+const pushKey = document.querySelector('meta[name="push-key"]')?.content;
+const pushSupported = Boolean(pushKey) && window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+function keyBytes(text) {
+  const b64 = text.replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(b64 + '==='.slice((b64.length + 3) % 4));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+
+function sameKey(buffer) {
+  if (!buffer) return false;
+  const a = new Uint8Array(buffer);
+  const b = keyBytes(pushKey);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+async function pushPost(path, body) {
+  const token = JSON.parse(document.body.getAttribute('hx-headers') || '{}')['X-CSRF-Token'] || '';
+  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error('avisos ' + res.status);
+}
+
+async function subscribePush(registration) {
+  const sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) });
+  await pushPost('/avisos', sub.toJSON());
+  return sub;
+}
+
+function showPushState(on) {
+  document.querySelectorAll('[data-push-toggle]').forEach(button => {
+    button.hidden = !on && Notification.permission === 'denied';
+    button.textContent = on ? 'Desactivar avisos' : 'Activar avisos';
+    button.setAttribute('aria-pressed', String(on));
+  });
+}
+
+async function syncPush() {
+  if (!pushSupported) return;
+  const registration = await navigator.serviceWorker.ready;
+  let sub = await registration.pushManager.getSubscription();
+  if (sub && Notification.permission === 'granted') {
+    // La clave del servidor cambió: se renueva la suscripción.
+    if (!sameKey(sub.options?.applicationServerKey)) {
+      await sub.unsubscribe();
+      sub = await subscribePush(registration).catch(() => null);
+    } else {
+      // Una vez por persona y pestaña, el servidor confirma a quién pertenece este dispositivo.
+      const mark = 'mx-push:' + (document.querySelector('.rail-user')?.textContent || '');
+      if (!sessionStorage.getItem(mark)) {
+        await pushPost('/avisos', sub.toJSON()).then(() => sessionStorage.setItem(mark, '1')).catch(() => {});
+      }
+    }
+  }
+  showPushState(Boolean(sub) && Notification.permission === 'granted');
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-push-toggle]');
+  if (!button || !pushSupported) return;
+  const turnOff = button.getAttribute('aria-pressed') === 'true';
+  // El permiso se pide dentro del mismo toque (Safari lo exige).
+  const permission = turnOff ? Promise.resolve('granted') : Notification.requestPermission();
+  button.disabled = true;
+  permission.then(async result => {
+    if (result !== 'granted') return;
+    const registration = await navigator.serviceWorker.ready;
+    const sub = await registration.pushManager.getSubscription();
+    if (turnOff) {
+      if (sub) {
+        await pushPost('/avisos/quitar', { endpoint: sub.endpoint }).catch(() => {});
+        await sub.unsubscribe();
+      }
+    } else {
+      if (sub) await sub.unsubscribe();
+      await subscribePush(registration);
+    }
+  }).catch(() => {}).finally(() => {
+    button.disabled = false;
+    syncPush().catch(() => {});
+  });
+});
+
+if (pushSupported) window.addEventListener('load', () => { syncPush().catch(() => {}); });
+
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }

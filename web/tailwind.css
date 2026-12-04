@@ -212,6 +212,7 @@
   .rail-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
   .rail-actions form { margin: 0; }
   .rail-actions .rail-button { display: inline-flex; justify-content: center; padding: .375rem .75rem; color: #fff; font-weight: 600; }
+  .rail-actions .rail-button[hidden] { display: none; }
   .rail-role { display: block; color: var(--color-rail-text); font-size: .8125rem; }
   .full { width: 100%; }
   .compact { padding: .4375rem .75rem; font-size: .875rem; }

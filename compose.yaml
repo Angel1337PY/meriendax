@@ -12,6 +12,7 @@ services:
       - meriendax-data:/data
     environment:
       XDG_CACHE_HOME: /tmp
+      MERIENDAX_PUSH_CONTACT: ${MERIENDAX_PUSH_CONTACT:-}
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777

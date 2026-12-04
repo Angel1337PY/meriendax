@@ -14,6 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MeriendaX">
+{{if .PushKey}}<meta name="push-key" content="{{.PushKey}}">{{end}}
 <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/app.css?v={{.Assets}}">
 <script src="/static/htmx.min.js?v={{.Assets}}" defer></script>
@@ -50,4 +51,4 @@
 </html>{{end}}
 
 {{/* Cuenta en la barra lateral: administrador con Salir, o persona con Cambiar de persona. */}}
-{{define "rail-account"}}<span class="rail-user">{{.User.Name}}</span>{{if .User.IsAdmin}}<span class="rail-role">Admin</span>{{end}}<div class="rail-actions">{{if .User.IsAdmin}}<form method="post" action="/salir">{{template "csrf" .}}<button class="rail-button">Salir</button></form>{{else}}<form method="post" action="/yo/salir" data-tour="me">{{template "csrf" .}}<button class="rail-button">No soy {{.User.Name}}</button></form>{{end}}<a class="rail-button tour-replay" href="/?tutorial=1">Ver tutorial</a></div>{{end}}
+{{define "rail-account"}}<span class="rail-user">{{.User.Name}}</span>{{if .User.IsAdmin}}<span class="rail-role">Admin</span>{{end}}<div class="rail-actions">{{if .User.IsAdmin}}<form method="post" action="/salir">{{template "csrf" .}}<button class="rail-button">Salir</button></form>{{else}}<form method="post" action="/yo/salir" data-tour="me">{{template "csrf" .}}<button class="rail-button">No soy {{.User.Name}}</button></form>{{end}}<a class="rail-button tour-replay" href="/?tutorial=1">Ver tutorial</a><button type="button" class="rail-button" data-push-toggle aria-pressed="false" hidden>Activar avisos</button></div>{{end}}

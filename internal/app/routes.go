@@ -16,6 +16,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	s.routesRounds(mux)
 	s.routesGuests(mux)
 	s.routesOperations(mux)
+	s.routesNotify(mux)
 }
 
 // home: con una persona elegida o un administrador, el inicio; si no, la lista para elegir quién sos.

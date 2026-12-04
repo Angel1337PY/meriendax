@@ -35,6 +35,7 @@ type View struct {
 	CanViewCollections bool
 	Version            string
 	Assets             string // versión de los archivos estáticos
+	PushKey            string // clave pública para suscribirse a avisos
 	Placed             int64  // comanda recién guardada o cobrada
 	Undo               *PaymentUndo
 	Path               string
@@ -95,6 +96,9 @@ func (s *Server) view(r *http.Request, title, screen string, data any) *View {
 	v := &View{Title: title, Screen: screen, Nav: screen, User: CurrentUser(r), Version: s.Config.Version, Assets: s.assets, Path: r.URL.Path, Data: data}
 	if n, ok := data.(interface{ NavSection() string }); ok {
 		v.Nav = n.NavSection()
+	}
+	if v.User != nil {
+		v.PushKey = s.PushKey()
 	}
 	if sess := sessionFrom(r); sess != nil {
 		v.CSRF = sess.CSRF

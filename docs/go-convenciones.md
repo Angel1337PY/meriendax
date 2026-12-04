@@ -77,6 +77,7 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 | | `POST /catalogo/locales` | venue |
 | | `GET /catalogo/articulos/nuevo?venue=`, `GET /catalogo/articulos/{id}` | product |
 | | `POST /catalogo/articulos`, `POST /catalogo/articulos/{id}/eliminar` | product, delete_product |
+| avisos (`notify.go`) | `POST /avisos` (JSON de `PushSubscription`), `POST /avisos/quitar` (`{"endpoint"}`); CSRF en `X-CSRF-Token` | — |
 
 ## Pruebas
 
