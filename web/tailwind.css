@@ -516,7 +516,7 @@
   .product-editor { max-width: 46rem; padding-top: 3rem; }
   .product-form { display: grid; grid-template-columns: minmax(0, 1fr) 12rem; gap: 0 1rem; }
   .product-form .field-desc, .product-form .field-category, .product-form .product-photo-field, .product-form .form-foot { grid-column: 1 / -1; }
-  .product-form .field-category input { max-width: 24rem; }
+  .product-form .field-category { max-width: 24rem; }
   .product-form .field-price input { font-variant-numeric: tabular-nums; }
   .file-field { position: relative; }
   .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
