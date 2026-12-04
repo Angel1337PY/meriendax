@@ -282,15 +282,22 @@ document.addEventListener('htmx:beforeRequest', event => {
 });
 
 // Barra de carga mientras hay pedidos al servidor en curso.
-let pendingRequests = 0;
-function setLoading(delta) {
-  pendingRequests = delta === null ? 0 : Math.max(0, pendingRequests + delta);
-  document.documentElement.classList.toggle('is-loading', pendingRequests > 0);
+// Se sigue cada pedido hasta su fin (loadend llega también si se aborta o si el
+// elemento que lo hizo ya no está en la página).
+const pendingRequests = new Set();
+function updateLoading() {
+  document.documentElement.classList.toggle('is-loading', pendingRequests.size > 0);
 }
-document.addEventListener('htmx:beforeSend', () => setLoading(1));
-document.addEventListener('htmx:afterRequest', () => setLoading(-1));
-document.addEventListener('htmx:historyRestore', () => setLoading(null));
-window.addEventListener('pageshow', () => setLoading(null));
+document.addEventListener('htmx:beforeSend', event => {
+  const xhr = event.detail.xhr;
+  if (!xhr || pendingRequests.has(xhr)) return;
+  pendingRequests.add(xhr);
+  xhr.addEventListener('loadend', () => { pendingRequests.delete(xhr); updateLoading(); }, { once: true });
+  updateLoading();
+});
+function clearLoading() { pendingRequests.clear(); updateLoading(); }
+document.addEventListener('htmx:historyRestore', clearLoading);
+window.addEventListener('pageshow', clearLoading);
 
 // Vista ampliada de fotos.
 document.addEventListener('click', event => {
