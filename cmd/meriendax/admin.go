@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -42,9 +43,9 @@ func setAdmin(args []string) error {
 	}
 	password := os.Getenv("MERIENDAX_PASSWORD")
 	if password == "" {
-		var line string
-		fmt.Fscanln(os.Stdin, &line)
-		password = line
+		// Una línea completa: la contraseña puede tener espacios.
+		line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+		password = strings.TrimRight(line, "\r\n")
 	}
 	if msg := app.PasswordProblem(password); msg != "" {
 		return errors.New(msg)

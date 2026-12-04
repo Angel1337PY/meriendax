@@ -55,7 +55,12 @@ Dokploy ya ocupa los puertos 80 y 443 con su proxy, así que se usa `compose.dok
 
 1. Crear un servicio **Docker Compose** desde este repositorio con *Compose Path* `./compose.dokploy.yaml`.
 2. En **Domains**, agregar el dominio con *Container Port* `8080` y HTTPS (Let's Encrypt).
-3. Desplegar y crear el primer administrador desde la terminal del contenedor: `MERIENDAX_PASSWORD='una-clave-segura' meriendax set-admin --name Carla`.
+3. Desplegar y crear el primer administrador por SSH en el servidor (la imagen no tiene shell, así que la terminal de Dokploy no abre en el contenedor). La contraseña se escribe sin que se vea ni quede en el historial:
+
+   ```sh
+   C=$(docker ps --filter name=meriendax --format '{{.Names}}' | head -1)
+   read -rs -p 'Contraseña: ' P; echo; printf '%s\n' "$P" | docker exec -i "$C" meriendax set-admin --name Carla; unset P
+   ```
 
 El proxy de Dokploy queda en una red privada, en la que MeriendaX confía por defecto: con el dominio en HTTPS funcionan la huella, los avisos y la instalación.
 
