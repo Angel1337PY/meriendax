@@ -25,11 +25,11 @@ func (s *Server) routesAuth(mux *http.ServeMux) {
 }
 
 func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) error {
-	if u := CurrentUser(r); u != nil && !u.IsPerson {
+	if CurrentUser(r) != nil {
 		redirect(w, r, "/")
 		return nil
 	}
-	return s.Render(w, r, "auth", "Administradores", "login", nil)
+	return s.Render(w, r, "auth", "Ingresar", "login", nil)
 }
 
 // HashPassword genera el hash bcrypt de una contraseña.
@@ -68,8 +68,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		AuthToken      *string `db:"auth_token"`
 		ApprovalStatus string  `db:"approval_status"`
 		IsAdmin        bool    `db:"is_admin"`
+		MustChange     bool    `db:"must_change_password"`
 	}
-	err = s.DB.GetContext(r.Context(), &found, "SELECT id,password_hash,auth_token,approval_status,is_admin FROM users WHERE name=?", name)
+	err = s.DB.GetContext(r.Context(), &found, "SELECT id,password_hash,auth_token,approval_status,is_admin,must_change_password FROM users WHERE name=?", name)
 	if err != nil && !db.IsNoRows(err) {
 		return err
 	}
@@ -90,9 +91,6 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	if found.ApprovalStatus != "approved" {
 		return Fail("Tu cuenta está pendiente de aprobación por un administrador.")
 	}
-	if !found.IsAdmin {
-		return Fail("Solo los administradores ingresan con contraseña. Para pedir, elegí tu nombre en el inicio.")
-	}
 	// Una cuenta válida no borra el contador compartido de la IP.
 	if _, err := s.DB.ExecContext(r.Context(), "DELETE FROM login_attempts WHERE bucket=?", buckets[0].key); err != nil {
 		return err
@@ -110,14 +108,20 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	s.RegenerateSession(w, r)
 	sess := sessionFrom(r)
 	sess.UID, sess.AuthToken = found.ID, token
+	// Las personas quedan conectadas más tiempo que los administradores.
+	sess.Long = !found.IsAdmin
+	s.setSessionCookie(w, r, sess.token, sess.idle())
+	if found.MustChange {
+		redirect(w, r, "/cuenta/contrasena")
+		return nil
+	}
 	redirect(w, r, "/")
 	return nil
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	s.DestroySession(w, r)
-	setPersonCookie(w, r, "", -1) // Salir vuelve a «¿Quién sos?», no a la persona recordada.
-	redirect(w, r, "/")
+	redirect(w, r, "/ingresar")
 	return nil
 }
 

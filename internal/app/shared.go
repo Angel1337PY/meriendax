@@ -35,7 +35,7 @@ func (s *Server) canViewCollections(r *http.Request, u *User) bool {
 	return s.DB.GetContext(r.Context(), &one, "SELECT 1 FROM rounds WHERE collector_id=? LIMIT 1", u.ID) == nil
 }
 
-// RequireUser exige una persona elegida o un administrador; si no hay, envía a la lista del equipo.
+// RequireUser exige una sesión iniciada; si no hay, envía a la pantalla de ingreso.
 func (s *Server) RequireUser(fn HandlerFunc) http.HandlerFunc {
 	return s.h(func(w http.ResponseWriter, r *http.Request) error {
 		if CurrentUser(r) == nil {
@@ -43,7 +43,7 @@ func (s *Server) RequireUser(fn HandlerFunc) http.HandlerFunc {
 				redirect(w, r, "/")
 				return nil
 			}
-			return FailTo("/", "Elegí tu nombre para continuar.")
+			return FailTo("/ingresar", "Iniciá sesión para continuar.")
 		}
 		return fn(w, r)
 	})

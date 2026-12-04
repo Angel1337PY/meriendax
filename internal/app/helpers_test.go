@@ -68,21 +68,15 @@ func (a *testApp) newClient() *client {
 	return &client{a: a, http: &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
-// login crea la cuenta si hace falta y entra: un administrador con contraseña,
-// una persona del equipo eligiendo su nombre en "¿Quién sos?".
+// login crea la cuenta si hace falta y entra con nombre y contraseña.
 func (a *testApp) login(name string, admin bool) *client {
 	a.t.Helper()
 	var id int64
 	if a.S.DB.Get(&id, "SELECT id FROM users WHERE name=?", name) != nil {
-		id = a.createUser(name, admin)
+		a.createUser(name, admin)
 	}
 	c := a.newClient()
-	var res response
-	if admin {
-		res = c.post("/ingresar", url.Values{"name": {name}, "password": {"claveSegura1"}})
-	} else {
-		res = c.post("/yo", url.Values{"person_id": {itoa(id)}})
-	}
+	res := c.post("/ingresar", url.Values{"name": {name}, "password": {"claveSegura1"}})
 	if res.Code != http.StatusSeeOther || res.Location != "/" {
 		a.t.Fatalf("no se pudo entrar como %s: %d %s", name, res.Code, res.Location)
 	}

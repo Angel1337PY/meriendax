@@ -1,6 +1,8 @@
 package main
 
 import (
+	"golang.org/x/crypto/bcrypt"
+
 	"context"
 	"os"
 	"path/filepath"
@@ -122,9 +124,10 @@ func TestCreateUsers(t *testing.T) {
 		Hash     string `db:"password_hash"`
 		Approval string `db:"approval_status"`
 		Admin    int    `db:"is_admin"`
+		Must     int    `db:"must_change_password"`
 	}
-	d.Get(&u, "SELECT password_hash,approval_status,is_admin FROM users WHERE name='Beto'")
-	if u.Hash != app.NoPassword || u.Approval != "approved" || u.Admin != 0 {
+	d.Get(&u, "SELECT password_hash,approval_status,is_admin,must_change_password FROM users WHERE name='Beto'")
+	if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(app.DefaultPassword("Beto"))) != nil || u.Approval != "approved" || u.Admin != 0 || u.Must != 1 {
 		t.Errorf("cuenta creada: %+v", u)
 	}
 	for _, in := range []string{

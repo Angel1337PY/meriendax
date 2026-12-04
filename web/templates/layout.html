@@ -27,18 +27,17 @@
 <a class="brand" href="/" aria-label="MeriendaX, inicio"><img src="/static/brand.svg" alt="" width="32" height="40"><span>MeriendaX</span></a>
 <button type="button" class="menu-toggle compact" popovertarget="main-nav" data-tour="menu">Menú</button>
 {{if .User}}<nav id="main-nav" class="rail-nav" popover aria-label="Navegación principal">
-<a href="/" {{if eq .Nav "home"}}aria-current="page"{{end}}>Inicio</a>
+{{if not .User.MustChange}}<a href="/" {{if eq .Nav "home"}}aria-current="page"{{end}}>Inicio</a>
 <a href="/historial" {{if eq .Nav "history"}}aria-current="page"{{end}}>Historial</a>
 {{if .CanViewCollections}}<a href="/cobranzas" data-tour="nav-collections" {{if eq .Nav "collections"}}aria-current="page"{{end}}>Cobranzas</a>{{end}}
 {{if .User.IsAdmin}}<a href="/catalogo" data-tour="nav-catalog" {{if eq .Nav "maintenance"}}aria-current="page"{{end}}>Catálogo</a>
 <a href="/usuarios" data-tour="nav-team" {{if eq .Nav "users"}}aria-current="page"{{end}}>Equipo</a>
-<a href="/ajustes/avisos" {{if eq .Nav "notices"}}aria-current="page"{{end}}>Avisos</a>{{end}}
+<a href="/ajustes/avisos" {{if eq .Nav "notices"}}aria-current="page"{{end}}>Avisos</a>{{end}}{{end}}
 <div class="rail-foot-mobile">{{template "rail-account" .}}</div>
 </nav>
 <div class="rail-foot">{{template "rail-account" .}}</div>
 {{else}}<nav id="main-nav" class="rail-nav" popover aria-label="Navegación principal">
-<a href="/" {{if eq .Screen "people"}}aria-current="page"{{end}}>Hacer mi pedido</a>
-<a href="/ingresar" {{if eq .Screen "login"}}aria-current="page"{{end}}>Administradores</a>
+<a href="/ingresar" {{if eq .Screen "login"}}aria-current="page"{{end}}>Ingresar</a>
 <div class="rail-actions"><button type="button" class="rail-button" data-install hidden>Instalar app</button></div>
 </nav>{{end}}
 </header>
@@ -53,5 +52,5 @@
 </body>
 </html>{{end}}
 
-{{/* Cuenta en la barra lateral: administrador con Salir, o persona con Cambiar de persona. */}}
-{{define "rail-account"}}<span class="rail-user">{{.User.Name}}</span>{{if .User.IsAdmin}}<span class="rail-role">Admin</span>{{end}}<div class="rail-actions">{{if .User.IsAdmin}}<form method="post" action="/salir">{{template "csrf" .}}<button class="rail-button">Salir</button></form>{{else}}<form method="post" action="/yo/salir" data-tour="me">{{template "csrf" .}}<button class="rail-button">No soy {{.User.Name}}</button></form>{{end}}<a class="rail-button tour-replay" href="/?tutorial=1">Ver tutorial</a><button type="button" class="rail-button" data-install hidden>Instalar app</button><button type="button" class="rail-button" data-push-toggle aria-pressed="false" hidden>Activar avisos</button></div>{{end}}
+{{/* Cuenta en la barra lateral: Salir, Cambiar contraseña, tutorial, instalar y avisos. */}}
+{{define "rail-account"}}<span class="rail-user">{{.User.Name}}</span>{{if .User.IsAdmin}}<span class="rail-role">Admin</span>{{end}}<div class="rail-actions"><form method="post" action="/salir">{{template "csrf" .}}<button class="rail-button">Salir</button></form>{{if not .User.MustChange}}<a class="rail-button" href="/cuenta/contrasena" data-tour="me" {{if eq .Screen "password"}}aria-current="page"{{end}}>Cambiar contraseña</a><a class="rail-button tour-replay" href="/?tutorial=1">Ver tutorial</a>{{end}}<button type="button" class="rail-button" data-install hidden>Instalar app</button><button type="button" class="rail-button" data-push-toggle aria-pressed="false" hidden>Activar avisos</button></div>{{end}}

@@ -86,5 +86,10 @@ func createUsers(ctx context.Context, database *sqlx.DB, r io.Reader) ([]created
 		}
 		return nil
 	})
+	if err != nil {
+		return result, err
+	}
+	// Las personas nuevas reciben la contraseña inicial (nombre seguido de 123).
+	_, err = app.AssignDefaultPasswords(ctx, database)
 	return result, err
 }

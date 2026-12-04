@@ -48,19 +48,24 @@ func (s *Server) withUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sess := sessionFrom(r)
 		if sess == nil || sess.UID == 0 {
-			// Sin sesión de administrador: la persona del equipo recordada en este dispositivo.
-			if p := s.personFromCookie(r); p != nil {
-				r = r.WithContext(context.WithValue(r.Context(), keyUser, p))
-			}
 			next.ServeHTTP(w, r)
 			return
 		}
 		var u User
-		err := s.DB.GetContext(r.Context(), &u, "SELECT id,name,is_admin,COALESCE(auth_token,'') auth_token FROM users WHERE id=? AND approval_status='approved'", sess.UID)
+		err := s.DB.GetContext(r.Context(), &u, "SELECT id,name,is_admin,COALESCE(auth_token,'') auth_token,must_change_password FROM users WHERE id=? AND approval_status='approved'", sess.UID)
 		if err != nil || !equalTokens(u.AuthToken, sess.AuthToken) {
 			sess.UID, sess.AuthToken = 0, ""
 			sess.Changed()
 			next.ServeHTTP(w, r)
+			return
+		}
+		// Con la contraseña inicial, lo único disponible es cambiarla (o salir).
+		if u.MustChange && !mustChangeAllowed(r.URL.Path) {
+			if r.Method == http.MethodGet || r.Method == http.MethodHead {
+				redirect(w, r, "/cuenta/contrasena")
+			} else {
+				s.fail(w, r, &UserError{Message: "Cambiá tu contraseña para continuar.", Back: "/cuenta/contrasena"})
+			}
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), keyUser, &u)))

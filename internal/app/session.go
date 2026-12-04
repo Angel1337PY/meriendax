@@ -15,6 +15,8 @@ import (
 const (
 	sessionCookie = "meriendax_sid"
 	sessionIdle   = 12 * time.Hour
+	// sessionIdleLong: las personas del equipo no administran; su sesión dura más.
+	sessionIdleLong = 30 * 24 * time.Hour
 )
 
 // Session guarda el estado de un visitante. Se persiste en la tabla sessions.
@@ -26,11 +28,20 @@ type Session struct {
 	FlashError string       `json:"flash_error,omitempty"`
 	Placed     int64        `json:"placed,omitempty"` // comanda recién guardada o cobrada, para animarla una vez
 	Undo       *PaymentUndo `json:"undo,omitempty"`   // pago recién registrado, para deshacerlo una vez
+	Long       bool         `json:"long,omitempty"`   // sesión de una persona (no administradora)
 
 	id      string // sha256 del token de la cookie
 	token   string // token de la cookie, para renovar su vencimiento
 	expires int64
 	dirty   bool
+}
+
+// idle es cuánto dura la sesión sin uso.
+func (s *Session) idle() time.Duration {
+	if s.Long {
+		return sessionIdleLong
+	}
+	return sessionIdle
 }
 
 // Changed marca la sesión para guardarla al terminar la solicitud.
@@ -103,7 +114,7 @@ func (s *Server) sessions(next http.Handler) http.Handler {
 			sess = s.newSession(w, r)
 		} else if sess.dirty {
 			// Se renueva el vencimiento: también el de la cookie.
-			s.setSessionCookie(w, r, sess.token)
+			s.setSessionCookie(w, r, sess.token, sess.idle())
 		}
 		ctx := context.WithValue(r.Context(), keySession, sess)
 		next.ServeHTTP(w, r.WithContext(ctx))
@@ -133,7 +144,7 @@ func (s *Server) loadSession(r *http.Request) *Session {
 	}
 	sess.id, sess.token, sess.expires = id, c.Value, row.Expires
 	// Renovar el vencimiento como máximo una vez por hora.
-	if row.Expires-time.Now().Unix() < int64((sessionIdle - time.Hour).Seconds()) {
+	if row.Expires-time.Now().Unix() < int64((sess.idle() - time.Hour).Seconds()) {
 		sess.dirty = true
 	}
 	return sess
@@ -148,16 +159,16 @@ func (s *Server) newSession(w http.ResponseWriter, r *http.Request) *Session {
 func (s *Server) issueCookie(w http.ResponseWriter, r *http.Request, sess *Session) {
 	sess.token = randomToken(32)
 	sess.id = sha256Hex(sess.token)
-	s.setSessionCookie(w, r, sess.token)
+	s.setSessionCookie(w, r, sess.token, sess.idle())
 }
 
 // setSessionCookie guarda la cookie con el mismo vencimiento que la sesión, para que
 // sobreviva a cerrar el navegador o la app instalada (sobre todo en iPhone).
-func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
+func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string, idle time.Duration) {
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: token, Path: "/", HttpOnly: true,
 		Secure: IsHTTPS(r), SameSite: http.SameSiteLaxMode,
-		MaxAge: int(sessionIdle.Seconds()), Expires: time.Now().Add(sessionIdle),
+		MaxAge: int(idle.Seconds()), Expires: time.Now().Add(idle),
 	})
 }
 
@@ -183,7 +194,7 @@ func (s *Server) saveSession(ctx context.Context, sess *Session) {
 		return
 	}
 	data, _ := json.Marshal(sess)
-	expires := time.Now().Add(sessionIdle).Unix()
+	expires := time.Now().Add(sess.idle()).Unix()
 	_, err := s.DB.ExecContext(ctx, "INSERT INTO sessions(id,data,expires_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,expires_at=excluded.expires_at", sess.id, string(data), expires)
 	if err != nil {
 		s.Log.Error("no se pudo guardar la sesión", "err", err)

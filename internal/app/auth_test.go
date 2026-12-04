@@ -7,11 +7,11 @@ import (
 	"testing"
 )
 
-func TestPeopleWithoutRegistration(t *testing.T) {
+func TestPersonalCredentials(t *testing.T) {
 	a := newTestApp(t)
 	visitor := a.newClient()
-	if res := visitor.get("/"); res.Code != 200 || !strings.Contains(res.Body, "¿Quién sos?") {
-		t.Fatalf("sin persona elegida se muestra la lista del equipo: %d", res.Code)
+	if res := visitor.get("/"); res.Code != http.StatusSeeOther || res.Location != "/ingresar" {
+		t.Fatalf("sin sesión se pide ingresar: %d %s", res.Code, res.Location)
 	}
 	if res := visitor.post("/registro", url.Values{"name": {"Nadie"}, "password": {"pruebaSegura123"}}); res.Code != http.StatusNotFound && res.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("el registro de cuentas no debe existir: %d", res.Code)
@@ -26,36 +26,69 @@ func TestPeopleWithoutRegistration(t *testing.T) {
 	}
 	var ana int64
 	a.S.DB.Get(&ana, "SELECT id FROM users WHERE name='Ana'")
+	if page := admin.get("/usuarios"); !strings.Contains(page.Body, "contraseña inicial") {
+		t.Fatal("Equipo no indica la contraseña inicial pendiente")
+	}
 
-	list := visitor.get("/")
-	if !strings.Contains(list.Body, ">Ana</button>") {
-		t.Fatal("Ana no aparece en la lista")
+	// Ingreso con la contraseña inicial: obliga a cambiarla.
+	if page := visitor.follow(visitor.post("/ingresar", url.Values{"name": {"Ana"}, "password": {"otraCosa1"}})); strings.Contains(page.Body, "Hola, Ana.") {
+		t.Fatal("se ingresó con una contraseña incorrecta")
 	}
-	res := visitor.post("/yo", url.Values{"person_id": {itoa(ana)}})
-	if res.Code != http.StatusSeeOther || !strings.Contains(res.Header.Get("Set-Cookie"), personCookie+"=") {
-		t.Fatalf("elegir el nombre: %d", res.Code)
+	res := visitor.post("/ingresar", url.Values{"name": {"Ana"}, "password": {"Ana123"}})
+	if res.Code != http.StatusSeeOther || res.Location != "/cuenta/contrasena" {
+		t.Fatalf("la contraseña inicial debe llevar a cambiarla: %d %s", res.Code, res.Location)
 	}
-	home := visitor.get("/")
-	if !strings.Contains(home.Body, "Hola, Ana.") || !strings.Contains(home.Body, "No soy Ana") {
-		t.Fatal("el dispositivo no recuerda a la persona")
+	if res := visitor.get("/"); res.Code != http.StatusSeeOther || res.Location != "/cuenta/contrasena" {
+		t.Fatalf("con la contraseña inicial no se navega: %d %s", res.Code, res.Location)
 	}
-	if res := visitor.get("/ingresar"); res.Code != 200 || !strings.Contains(res.Body, "Administradores") {
-		t.Fatal("un administrador debe poder ingresar desde un dispositivo con una persona elegida")
+	page := visitor.get("/cuenta/contrasena")
+	if !strings.Contains(page.Body, "Cambiá tu contraseña") {
+		t.Fatal("no se muestra la pantalla de cambio")
+	}
+	change := func(c *client, current, next, confirm string) response {
+		return c.follow(c.post("/cuenta/contrasena", url.Values{"current_password": {current}, "new_password": {next}, "password_confirmation": {confirm}}))
+	}
+	if p := change(visitor, "mala", "nuevaClave1", "nuevaClave1"); !strings.Contains(p.Body, "La contraseña actual no es correcta.") {
+		t.Fatal("se aceptó una contraseña actual incorrecta")
+	}
+	if p := change(visitor, "Ana123", "corta", "corta"); !strings.Contains(p.Body, "8 caracteres") {
+		t.Fatal("se aceptó una contraseña corta")
+	}
+	if p := change(visitor, "Ana123", "nuevaClave1", "otraClave1"); !strings.Contains(p.Body, "La confirmación de contraseña no coincide.") {
+		t.Fatal("se aceptó una confirmación distinta")
+	}
+	if p := change(visitor, "Ana123", "nuevaClave1", "nuevaClave1"); !strings.Contains(p.Body, "Contraseña cambiada.") || !strings.Contains(p.Body, "Hola, Ana.") {
+		t.Fatal("no se pudo cambiar la contraseña")
 	}
 	if visitor.get("/usuarios").Code != http.StatusForbidden || visitor.get("/recepciones/nueva").Code != http.StatusForbidden {
 		t.Fatal("una persona no debe administrar ni organizar")
 	}
-	// Una persona no ingresa con contraseña.
-	if page := a.newClient().follow(a.newClient().post("/ingresar", url.Values{"name": {"Ana"}, "password": {"cualquiera1"}})); strings.Contains(page.Body, "Hola, Ana.") {
-		t.Fatal("una persona sin contraseña no debe iniciar sesión")
+	if p := a.newClient().post("/ingresar", url.Values{"name": {"Ana"}, "password": {"Ana123"}}); p.Location == "/" || p.Location == "/cuenta/contrasena" {
+		t.Fatal("la contraseña inicial sigue sirviendo después del cambio")
 	}
-	visitor.post("/yo/salir", nil)
-	if !strings.Contains(visitor.get("/").Body, "¿Quién sos?") {
-		t.Fatal("No soy debe volver a la lista")
+	if res := a.newClient().post("/ingresar", url.Values{"name": {"Ana"}, "password": {"nuevaClave1"}}); res.Code != http.StatusSeeOther || res.Location != "/" {
+		t.Fatalf("no se ingresa con la contraseña nueva: %d %s", res.Code, res.Location)
 	}
-	// Dar el rol de administrador exige una contraseña.
-	if page := admin.follow(admin.post("/usuarios/"+itoa(ana)+"/rol", url.Values{"is_admin": {"1"}})); !strings.Contains(page.Body, "Asigná una contraseña antes") {
-		t.Fatal("se dio rol de administrador sin contraseña")
+
+	// Restablecer vuelve a la contraseña inicial y cierra las sesiones.
+	admin.follow(admin.post("/usuarios/"+itoa(ana)+"/restablecer", nil))
+	if res := visitor.get("/"); res.Code != http.StatusSeeOther || res.Location != "/ingresar" {
+		t.Fatalf("la sesión siguió activa tras restablecer: %d %s", res.Code, res.Location)
+	}
+	if res := a.newClient().post("/ingresar", url.Values{"name": {"Ana"}, "password": {"Ana123"}}); res.Location != "/cuenta/contrasena" {
+		t.Fatalf("restablecer no volvió a la contraseña inicial: %s", res.Location)
+	}
+	// Renombrar a quien no cambió la contraseña inicial la ajusta al nombre nuevo.
+	admin.post("/usuarios/"+itoa(ana)+"/nombre", url.Values{"name": {"Anita"}})
+	if res := a.newClient().post("/ingresar", url.Values{"name": {"Anita"}, "password": {"Anita123"}}); res.Location != "/cuenta/contrasena" {
+		t.Fatalf("la contraseña inicial no siguió al nombre: %s", res.Location)
+	}
+	// Dar el rol de administrador no pide contraseña.
+	admin.post("/usuarios/"+itoa(ana)+"/rol", url.Values{"is_admin": {"1"}})
+	var isAdmin bool
+	a.S.DB.Get(&isAdmin, "SELECT is_admin FROM users WHERE id=?", ana)
+	if !isAdmin {
+		t.Fatal("no se dio el rol de administrador")
 	}
 }
 

@@ -52,10 +52,10 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 
 | Dominio (archivo) | Método y ruta | Pantalla / acción |
 | --- | --- | --- |
-| base (`auth.go`) | `GET /ingresar`, `POST /ingresar`, `POST /salir` | ingreso de administradores |
-| personas (`people.go`) | `GET /` sin persona (lista «¿Quién sos?»), `POST /yo`, `POST /yo/salir` | elegir y olvidar la persona del dispositivo |
+| base (`auth.go`) | `GET /ingresar`, `POST /ingresar`, `POST /salir` (`GET /` sin sesión redirige a `/ingresar`) | ingreso con nombre y contraseña |
+| cuenta (`people.go`) | `GET /cuenta/contrasena`, `POST /cuenta/contrasena` | password (cambiar la propia contraseña) |
 | PWA (`pwa.go`) | `GET /manifest.webmanifest`, `GET /sw.js`, `GET /offline` | instalación y pantalla sin conexión |
-| base (`users.go`) | `GET /usuarios` (Equipo), `POST /usuarios` (agregar persona), `POST /usuarios/{id}/nombre|rol|contrasena|eliminar` | users… |
+| base (`users.go`) | `GET /usuarios` (Equipo), `POST /usuarios` (agregar persona), `POST /usuarios/{id}/nombre|rol|contrasena|restablecer|eliminar` | users… |
 | base (`photos.go`) | `GET /fotos/{id}` | foto de un artículo |
 | recepciones (`rounds.go`) | `GET /` con sesión (`homeUser`) | home |
 | | `GET /historial` | history |
@@ -87,6 +87,7 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 
 ## Identidad
 
-- Administradores: sesión con contraseña (`meriendax_sid`).
-- Personas del equipo: cookie `meriendax_persona` con su id, sin contraseña; `CurrentUser(r)` devuelve un `User` con `IsPerson=true` y permisos de persona común (su propio pedido y sus saldos).
-- Las personas se crean desde Equipo o con `meriendax create-users` (`{"users":["Ana","Beto"]}` por stdin), con `password_hash` = `app.NoPassword`.
+- Todas las cuentas ingresan con nombre y contraseña (sesión `meriendax_sid`): 12 h sin uso para administradores, 30 días para personas.
+- Contraseña inicial: `app.DefaultPassword(nombre)` (nombre + `123`), con `must_change_password=1`; mientras tanto `withUser` solo deja usar `/cuenta/contrasena`, `/salir` y `/avisos` (`mustChangeAllowed`).
+- Las personas se crean desde Equipo o con `meriendax create-users` (`{"users":["Ana","Beto"]}` por stdin). Al arrancar, las cuentas sin contraseña (`app.NoPassword`) reciben la inicial (`AssignDefaultPasswords`).
+- Permisos de persona: edita solo su pedido; ve pedidos y montos de la recepción.

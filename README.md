@@ -2,8 +2,8 @@
 
 Pedidos de merienda del equipo y cuentas claras. Una recepción abierta a la vez: cada persona elige su merienda, el organizador entrega al local un resumen y registra quién pagó.
 
-- **Personas del equipo:** sin registro ni contraseña. Eligen su nombre de la lista y el dispositivo las recuerda.
-- **Administradores:** únicas cuentas con contraseña. Organizan las recepciones, cobran, controlan la entrega y mantienen el catálogo y el equipo.
+- **Personas del equipo:** ingresan con su nombre y contraseña. La contraseña inicial es su nombre seguido de 123 (Ana → `Ana123`) y se cambia en el primer ingreso. Cada persona edita solo su pedido; ve los pedidos y montos del equipo.
+- **Administradores:** organizan las recepciones, cobran, controlan la entrega y mantienen el catálogo y el equipo.
 
 Stack: Go (`net/http`, `html/template`), htmx, SQLite (`modernc.org/sqlite`, sin cgo), Tailwind CSS v4 y Typst para el PDF del local. Se instala como PWA.
 
@@ -21,7 +21,7 @@ Crear el primer administrador (la contraseña se lee de la variable, no de los a
 docker compose exec -e MERIENDAX_PASSWORD='una-clave-segura' meriendax meriendax set-admin --name Carla
 ```
 
-Después, desde **Equipo**, el administrador agrega a cada persona con su nombre.
+Después, desde **Equipo**, el administrador agrega a cada persona con su nombre. Con **Restablecer contraseña** la cuenta vuelve a la contraseña inicial.
 
 ### Avisos en el celular (Web Push)
 
@@ -78,7 +78,7 @@ Se ejecutan con `docker compose exec meriendax meriendax <comando>`:
 | `export-database --output ARCHIVO` | Copia verificada de la base, con su SHA-256. |
 | `import --from ARCHIVO` | Importa la base de la versión anterior. |
 | `set-admin --name NOMBRE` | Crea o promueve un administrador. |
-| `create-users` | Agrega personas del equipo: `{"users":["Ana","Beto"]}` por stdin. |
+| `create-users` | Agrega personas del equipo con la contraseña inicial: `{"users":["Ana","Beto"]}` por stdin. |
 | `reprice-round --round N --day AAAA-MM-DD [--apply]` | Recalcula precios de una recepción cerrada. |
 | `check-db` | Integridad, versión de esquema y administradores. |
 

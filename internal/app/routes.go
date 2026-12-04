@@ -9,7 +9,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /fotos/{id}", s.servePhoto)
 	s.routesPWA(mux)
 	s.routesAuth(mux)
-	s.routesPeople(mux)
+	s.routesAccount(mux)
 	s.routesUsers(mux)
 	s.routesSystem(mux)
 	s.routesCatalog(mux)
@@ -19,10 +19,11 @@ func (s *Server) routes(mux *http.ServeMux) {
 	s.routesNotify(mux)
 }
 
-// home: con una persona elegida o un administrador, el inicio; si no, la lista para elegir quién sos.
+// home: con la sesión iniciada, el inicio; si no, la pantalla de ingreso.
 func (s *Server) home(w http.ResponseWriter, r *http.Request) error {
 	if CurrentUser(r) == nil {
-		return s.peoplePicker(w, r)
+		redirect(w, r, "/ingresar")
+		return nil
 	}
 	return s.homeUser(w, r)
 }

@@ -269,7 +269,7 @@ func resolvePendingUsers(ctx context.Context, tx *sqlx.Tx) error {
 }
 
 // goOnlyColumns son columnas que la base PHP no tiene.
-var goOnlyColumns = map[string][]string{"products": {"category"}}
+var goOnlyColumns = map[string][]string{"products": {"category"}, "users": {"must_change_password"}}
 
 // categoryFromDescription completa la categoría con el principio de la descripción ("Açaí · Frutas · …"), como la migración 0002.
 const categoryFromDescription = `UPDATE products SET category=trim(substr(description,1,instr(description,' · ')-1)) WHERE category='' AND instr(description,' · ')>1`

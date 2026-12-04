@@ -1,4 +1,0 @@
-{{define "content"}}{{$v := .}}{{$d := .Data}}<div class="page-heading"><div><h1>¿Quién sos?</h1>{{if $d.Active}}<p class="muted">Recepción abierta: {{$d.Active.VenueName}} · Organiza {{$d.Active.CollectorName}}</p>{{else}}<p class="muted">Esperando organizador.</p>{{end}}</div></div>
-<section class="card">{{template "search" $d.Search}}
-<div id="results">{{if $d.People}}<ul class="people-list" data-tour="people">{{range $d.People}}<li><form method="post" action="/yo">{{template "csrf" $v}}<input type="hidden" name="person_id" value="{{.ID}}"><button class="person">{{.Name}}</button></form></li>{{end}}</ul>{{else}}<p class="empty">{{if $d.Search.Q}}No se encontró ese nombre. Pedile a quien organiza que te agregue al equipo.{{else}}Todavía no hay personas en el equipo.{{end}}</p>{{end}}
-{{template "pagination" $d.Pager}}</div></section>{{end}}

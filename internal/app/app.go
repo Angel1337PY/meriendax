@@ -66,6 +66,12 @@ func New(db *sqlx.DB, cfg Config, log *slog.Logger) (*Server, error) {
 	if err := s.setupPush(); err != nil {
 		return nil, err
 	}
+	// Cuentas de versiones anteriores sin contraseña: reciben la contraseña inicial.
+	if n, err := AssignDefaultPasswords(context.Background(), db); err != nil {
+		return nil, err
+	} else if n > 0 {
+		log.Info("contraseñas iniciales asignadas", "cuentas", n)
+	}
 	return s, nil
 }
 

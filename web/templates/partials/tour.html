@@ -1,18 +1,16 @@
 {{/* Tutorial de primera visita. Recibe la View. Los pasos con data-target resaltan ese elemento si está visible. */}}
-{{define "tour"}}{{if eq .Screen "people"}}<template id="tour-people" data-tour-auto>
-<div data-step data-target="people"><h2>Bienvenido a MeriendaX</h2><p>Acá se arma la merienda del equipo. No hace falta registrarse: tocá tu nombre para empezar.</p></div>
-</template>{{else if and .User (eq .Screen "home")}}{{if .User.IsAdmin}}<template id="tour-admin" data-tour-auto>
+{{define "tour"}}{{if and .User (eq .Screen "home")}}{{if .User.IsAdmin}}<template id="tour-admin" data-tour-auto>
 <div data-step><h2>Organizás la merienda</h2><p>Desde acá abrís las recepciones, cobrás y mantenés el equipo y el catálogo.</p></div>
 {{if not .Data.Active}}<div data-step data-target="organize"><h2>Abrí una recepción</h2><p>Elegí el local y, si querés, dejá una observación. El equipo la ve al instante en su inicio.</p></div>{{end}}
 {{if .Data.Active}}<div data-step data-target="team-order"><h2>Pedidos del equipo</h2><p>Ahí ves el pedido de cada persona, cargás pedidos para otras, cerrás la recepción y controlás la entrega.</p></div>{{end}}
 <div data-step data-target="nav-collections" data-fallback="menu"><h2>Cobranzas</h2><p>Registrá los pagos de cada pedido, también después de cerrar la recepción.</p></div>
 <div data-step data-target="nav-catalog" data-fallback="menu"><h2>Catálogo</h2><p>Mantené los locales, los artículos, sus precios y sus fotos.</p></div>
-<div data-step data-target="nav-team" data-fallback="menu"><h2>Equipo</h2><p>Agregá a cada persona con su nombre: ya puede pedir desde su celular o su PC, sin contraseña.</p></div>
+<div data-step data-target="nav-team" data-fallback="menu"><h2>Equipo</h2><p>Agregá a cada persona con su nombre. Su contraseña inicial es su nombre seguido de 123, y la cambia al ingresar por primera vez.</p></div>
 </template>{{else}}<template id="tour-person" data-tour-auto>
 <div data-step><h2>Hola, {{.User.Name}}</h2><p>Te mostramos cómo pedir tu merienda.</p></div>
 <div data-step data-target="pick"><h2>Elegí tu merienda</h2><p>Cuando hay una recepción abierta, tocá este botón, poné las cantidades y guardá.</p></div>
 {{if .Data.Active}}<div data-step data-target="team-order"><h2>Tu pedido, junto al del equipo</h2><p>Podés cambiarlo hasta que se cierre la recepción.</p></div>{{end}}
 {{if .Data.Pending.Debts}}<div data-step data-target="pending"><h2>Cuentas claras</h2><p>Si te queda algo por pagar, aparece en Mis pedidos pendientes. El organizador registra los pagos.</p></div>{{end}}
-<div data-step data-target="me" data-fallback="menu"><h2>Este dispositivo te recuerda</h2><p>La próxima vez entrás directo. Si no sos vos, elegí otro nombre con "No soy {{.User.Name}}".</p></div>
+<div data-step data-target="me" data-fallback="menu"><h2>Tu contraseña</h2><p>Podés cambiarla cuando quieras desde acá.</p></div>
 </template>{{end}}{{end}}
 <div class="tour" id="tour" hidden><div class="tour-ring" aria-hidden="true"></div><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1"><div class="tour-body"></div><div class="tour-actions"><p class="tour-count" aria-live="polite"></p><button type="button" class="ghost compact" data-tour-skip>Saltar</button><span><button type="button" class="secondary compact" data-tour-prev>Anterior</button> <button type="button" class="primary compact" data-tour-next>Siguiente</button></span></div></section></div>{{end}}

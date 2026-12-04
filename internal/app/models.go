@@ -8,7 +8,8 @@ type User struct {
 	Name      string `db:"name"`
 	IsAdmin   bool   `db:"is_admin"`
 	AuthToken string `db:"auth_token"`
-	IsPerson  bool   `db:"-"` // persona del equipo elegida en este dispositivo, sin contraseña
+	// MustChange: la cuenta ingresó con la contraseña inicial y tiene que cambiarla.
+	MustChange bool `db:"must_change_password"`
 }
 
 // CurrentUser devuelve la cuenta de la solicitud o nil.

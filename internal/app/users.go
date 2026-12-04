@@ -16,6 +16,7 @@ func (s *Server) routesUsers(mux *http.ServeMux) {
 	mux.HandleFunc("POST /usuarios", s.RequireAdmin(usersForbidden, s.addPerson))
 	mux.HandleFunc("POST /usuarios/{id}/rol", s.RequireAdmin(usersForbidden, s.userAction("role")))
 	mux.HandleFunc("POST /usuarios/{id}/contrasena", s.RequireAdmin(usersForbidden, s.userAction("password")))
+	mux.HandleFunc("POST /usuarios/{id}/restablecer", s.RequireAdmin(usersForbidden, s.userAction("reset")))
 	mux.HandleFunc("POST /usuarios/{id}/nombre", s.RequireAdmin(usersForbidden, s.userAction("name")))
 	mux.HandleFunc("POST /usuarios/{id}/eliminar", s.RequireAdmin(usersForbidden, s.userAction("delete")))
 }
@@ -26,6 +27,7 @@ type memberRow struct {
 	IsAdmin    bool   `db:"is_admin"`
 	CreatedAt  string `db:"created_at"`
 	OrderCount int64  `db:"order_count"`
+	MustChange bool   `db:"must_change_password"`
 	Linked     bool   `db:"-"`
 	Self       bool   `db:"-"`
 }
@@ -38,7 +40,7 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		Admins  []memberRow
 		People  []memberRow
 	}{Search: NewSearch(r, "Buscar por nombre")}
-	q := `SELECT u.id,u.name,u.is_admin,u.created_at,
+	q := `SELECT u.id,u.name,u.is_admin,u.created_at,u.must_change_password,
 		(SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id) order_count FROM users u`
 	var args []any
 	if data.Search.Q != "" {
@@ -79,11 +81,11 @@ func (s *Server) userAction(action string) HandlerFunc {
 		}
 		err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 			var target struct {
-				ID          int64 `db:"id"`
-				IsAdmin     bool  `db:"is_admin"`
-				HasPassword bool  `db:"has_password"`
+				ID      int64  `db:"id"`
+				Name    string `db:"name"`
+				IsAdmin bool   `db:"is_admin"`
 			}
-			if err := tx.GetContext(r.Context(), &target, "SELECT id,is_admin,password_hash<>? has_password FROM users WHERE id=?", noPassword, targetID); err != nil {
+			if err := tx.GetContext(r.Context(), &target, "SELECT id,name,is_admin FROM users WHERE id=?", targetID); err != nil {
 				if db.IsNoRows(err) {
 					return Fail("El usuario no existe.")
 				}
@@ -106,32 +108,22 @@ func (s *Server) userAction(action string) HandlerFunc {
 				if tx.GetContext(r.Context(), &exists, "SELECT 1 FROM users WHERE name=? AND id<>?", name, targetID) == nil {
 					return Fail("Ese nombre ya está en el equipo.")
 				}
-				_, err = tx.ExecContext(r.Context(), "UPDATE users SET name=? WHERE id=?", name, targetID)
-				return err
+				if _, err = tx.ExecContext(r.Context(), "UPDATE users SET name=? WHERE id=?", name, targetID); err != nil {
+					return err
+				}
+				// Si todavía tiene la contraseña inicial, pasa a ser la del nombre nuevo.
+				var pending bool
+				if err := tx.GetContext(r.Context(), &pending, "SELECT must_change_password FROM users WHERE id=?", targetID); err != nil {
+					return err
+				}
+				if pending && targetID != me.ID {
+					return setDefaultPassword(r.Context(), tx, targetID, name)
+				}
+				return nil
 			case "role":
 				admin, err := FormInt(r, "is_admin", 0, 1)
 				if err != nil {
 					return err
-				}
-				if admin == 1 && !target.IsAdmin && !target.HasPassword {
-					// Una persona sin contraseña pasa a administradora en el mismo paso en que recibe su contraseña.
-					password := r.PostForm.Get("new_password")
-					if password == "" {
-						return Fail("Asigná una contraseña antes de darle el rol de administrador.")
-					}
-					if msg := PasswordProblem(password); msg != "" {
-						return Fail(msg)
-					}
-					if password != r.PostForm.Get("password_confirmation") {
-						return Fail("La confirmación de contraseña no coincide.")
-					}
-					hash, err := HashPassword(password)
-					if err != nil {
-						return err
-					}
-					if _, err := tx.ExecContext(r.Context(), "UPDATE users SET password_hash=?,auth_token=? WHERE id=?", hash, randomHex(32), targetID); err != nil {
-						return err
-					}
 				}
 				if admin == 0 && target.IsAdmin {
 					if n, err := admins(); err != nil || n <= 1 {
@@ -156,7 +148,7 @@ func (s *Server) userAction(action string) HandlerFunc {
 					return err
 				}
 				token := randomHex(32)
-				if _, err := tx.ExecContext(r.Context(), "UPDATE users SET password_hash=?,auth_token=? WHERE id=?", hash, token, targetID); err != nil {
+				if _, err := tx.ExecContext(r.Context(), "UPDATE users SET password_hash=?,auth_token=?,must_change_password=0 WHERE id=?", hash, token, targetID); err != nil {
 					return err
 				}
 				if targetID == me.ID {
@@ -165,6 +157,14 @@ func (s *Server) userAction(action string) HandlerFunc {
 					sess.Changed()
 				}
 				return nil
+			case "reset":
+				if targetID == me.ID {
+					return Fail("Para cambiar tu contraseña usá Cambiar contraseña.")
+				}
+				if !defaultPasswordFits(target.Name) {
+					return Fail("El nombre es demasiado largo para la contraseña inicial. Asigná una contraseña.")
+				}
+				return setDefaultPassword(r.Context(), tx, targetID, target.Name)
 			default: // delete
 				if targetID == me.ID {
 					return Fail("No podés eliminar tu propia cuenta.")
@@ -233,8 +233,15 @@ func (s *Server) addPerson(w http.ResponseWriter, r *http.Request) error {
 		if tx.GetContext(r.Context(), &exists, "SELECT 1 FROM users WHERE name=?", name) == nil {
 			return Fail("Ese nombre ya está en el equipo.")
 		}
-		_, err := tx.ExecContext(r.Context(), "INSERT INTO users(name,password_hash,is_admin,approval_status) VALUES(?,?,0,'approved')", name, noPassword)
-		return err
+		res, err := tx.ExecContext(r.Context(), "INSERT INTO users(name,password_hash,is_admin,approval_status) VALUES(?,?,0,'approved')", name, noPassword)
+		if err != nil {
+			return err
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		return setDefaultPassword(r.Context(), tx, id, name)
 	})
 	if err != nil {
 		return err
