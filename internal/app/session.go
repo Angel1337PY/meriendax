@@ -19,12 +19,13 @@ const (
 
 // Session guarda el estado de un visitante. Se persiste en la tabla sessions.
 type Session struct {
-	UID        int64  `json:"uid,omitempty"`
-	AuthToken  string `json:"auth_token,omitempty"`
-	CSRF       string `json:"csrf"`
-	Flash      string `json:"flash,omitempty"`
-	FlashError string `json:"flash_error,omitempty"`
-	Placed     int64  `json:"placed,omitempty"` // comanda recién guardada o cobrada, para animarla una vez
+	UID        int64        `json:"uid,omitempty"`
+	AuthToken  string       `json:"auth_token,omitempty"`
+	CSRF       string       `json:"csrf"`
+	Flash      string       `json:"flash,omitempty"`
+	FlashError string       `json:"flash_error,omitempty"`
+	Placed     int64        `json:"placed,omitempty"` // comanda recién guardada o cobrada, para animarla una vez
+	Undo       *PaymentUndo `json:"undo,omitempty"`   // pago recién registrado, para deshacerlo una vez
 
 	id      string // sha256 del token de la cookie
 	expires int64
@@ -39,6 +40,15 @@ func (s *Session) SetFlash(msg string) { s.Flash = msg; s.dirty = true }
 
 // SetPlaced marca la comanda que se acaba de guardar para destacarla en la próxima pantalla.
 func (s *Session) SetPlaced(orderID int64) { s.Placed = orderID; s.dirty = true }
+
+// PaymentUndo guarda lo cobrado antes de un pago para ofrecer "Deshacer".
+type PaymentUndo struct {
+	RoundID int64             `json:"round_id"`
+	OrderID int64             `json:"order_id"`
+	Paid    int64             `json:"paid"`
+	Method  string            `json:"method"`
+	Hidden  map[string]string `json:"hidden,omitempty"` // vuelta a cobranzas
+}
 
 // SetError deja un mensaje de error para la próxima pantalla.
 func (s *Session) SetError(msg string) { s.FlashError = msg; s.dirty = true }

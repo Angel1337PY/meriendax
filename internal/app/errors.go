@@ -107,7 +107,12 @@ func redirect(w http.ResponseWriter, r *http.Request, to string) {
 
 // Saved deja "Cambios guardados." y redirige.
 func (s *Server) saved(w http.ResponseWriter, r *http.Request, to string) error {
-	sessionFrom(r).SetFlash("Cambios guardados.")
+	return s.done(w, r, "Cambios guardados.", to)
+}
+
+// done deja un mensaje de éxito y redirige.
+func (s *Server) done(w http.ResponseWriter, r *http.Request, msg, to string) error {
+	sessionFrom(r).SetFlash(msg)
 	redirect(w, r, to)
 	return nil
 }

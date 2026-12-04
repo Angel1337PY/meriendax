@@ -245,7 +245,11 @@ func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
 	if u.IsAdmin {
 		scope = "all"
 	}
-	q, args := BillingQuery(scope, u.ID, d.Round, !d.ShowAll)
+	filter := BillOpen
+	if d.ShowAll {
+		filter = BillAll
+	}
+	q, args := BillingQuery(scope, u.ID, d.Round, filter)
 	filtered := "SELECT * FROM (" + q + ") billing_rows"
 	if d.Q != "" {
 		filtered += " WHERE search_contains(name,?)=1"
@@ -262,7 +266,7 @@ func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
 	if d.Items, err = s.LoadItems(ctx, ids); err != nil {
 		return err
 	}
-	if d.Summary, err = s.LoadBillingTotals(ctx, scope, u.ID, d.Round, false); err != nil {
+	if d.Summary, err = s.LoadBillingTotals(ctx, scope, u.ID, d.Round); err != nil {
 		return err
 	}
 	status := "pending"

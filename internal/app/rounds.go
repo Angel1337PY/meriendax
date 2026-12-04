@@ -121,15 +121,17 @@ func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) error {
 // teamOrderRow es un pedido individual de la recepción con su total.
 type teamOrderRow struct {
 	Order
-	Name  string `db:"name"`
-	Total int64  `db:"total"`
+	Name           string `db:"name"`
+	Total          int64  `db:"total"`
+	RoundCancelled bool   `db:"-"`
 }
 
 func (o teamOrderRow) Cancelled() bool { return o.Status == "cancelled" }
 
-// Balance: total menos lo pagado; un pedido cancelado no suma total (lo pagado queda a devolver).
+// Balance: total menos lo pagado, positivo se cobra y negativo se devuelve.
+// Un pedido cancelado, o de una recepción cancelada, no suma total (como BillingQuery).
 func (o teamOrderRow) Balance() int64 {
-	if o.Cancelled() {
+	if o.Cancelled() || o.RoundCancelled {
 		return -o.PaidAmount
 	}
 	return o.Total - o.PaidAmount
@@ -146,26 +148,10 @@ func (o teamOrderRow) EditUserID() int64 {
 // IsGuest indica un pedido cargado sin sesión.
 func (o teamOrderRow) IsGuest() bool { return o.GuestTokenHash != nil }
 
-func (o teamOrderRow) BadgeClass() string {
-	switch {
-	case o.Cancelled():
-		return "cancelled"
-	case o.Balance() <= 0:
-		return "closed"
-	}
-	return "pending"
-}
+func (o teamOrderRow) BadgeClass() string { return BalanceBadgeClass(o.Balance(), o.Cancelled()) }
 
 func (o teamOrderRow) BadgeLabel() string {
-	switch {
-	case o.Cancelled():
-		return "Cancelado"
-	case o.Balance() <= 0:
-		return "Pagado"
-	case o.PaidAmount > 0:
-		return "Parcial"
-	}
-	return "Pendiente"
+	return BalanceBadgeLabel(o.Balance(), o.PaidAmount, o.Cancelled())
 }
 
 type orderPageData struct {
@@ -174,11 +160,7 @@ type orderPageData struct {
 	Orders []teamOrderRow
 	Items  map[int64][]OrderItem
 	Pager  Pager
-	Totals struct {
-		Total   int64 `db:"total"`
-		Paid    int64 `db:"paid"`
-		Persons int64 `db:"persons"`
-	}
+	Totals BillingTotals
 }
 
 func (s *Server) orderPage(w http.ResponseWriter, r *http.Request) error {
@@ -204,9 +186,10 @@ func (s *Server) orderPage(w http.ResponseWriter, r *http.Request) error {
 	if d.Items, err = s.LoadItems(r.Context(), ids); err != nil {
 		return err
 	}
-	err = s.DB.GetContext(r.Context(), &d.Totals, `SELECT COALESCE(SUM(CASE WHEN status='active' THEN total ELSE 0 END),0) total,COALESCE(SUM(paid_amount),0) paid,COALESCE(SUM(status='active'),0) persons
-		FROM (SELECT o.id,o.status,o.paid_amount,COALESCE(SUM(i.quantity*i.unit_price),0) total FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE o.round_id=? GROUP BY o.id)`, ctx.Round.ID)
-	if err != nil {
+	for i := range d.Orders {
+		d.Orders[i].RoundCancelled = ctx.Round.Status == "cancelled"
+	}
+	if d.Totals, err = s.LoadBillingTotals(r.Context(), "all", 0, ctx.Round.ID); err != nil {
 		return err
 	}
 	return s.Render(w, r, "order", "Detalle del pedido", "order", d)

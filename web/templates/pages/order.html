@@ -1,4 +1,4 @@
 {{define "content"}}{{$d := .Data}}<a class="back-link" href="/historial">Historial de pedidos</a>
 {{template "order-heading" .}}{{template "order-tabs" .}}
-<div class="stats"><div><span>Total del pedido</span><strong>{{money $d.Totals.Total}}</strong></div><div><span>Cobrado</span><strong>{{money $d.Totals.Paid}}</strong></div><div><span>Saldo neto</span><strong>{{money (sub $d.Totals.Total $d.Totals.Paid)}}</strong></div><div><span>Personas</span><strong>{{$d.Totals.Persons}}</strong></div></div>
+{{$t := $d.Totals}}<div class="stats"><div><span>Total</span><strong>{{money $t.Total}}</strong></div><div><span>Cobrado</span><strong>{{money $t.Paid}}</strong></div><div><span>A cobrar</span><strong {{if $t.Pending}}class="owed"{{end}}>{{money $t.Pending}}</strong></div>{{if $t.Refund}}<div><span>A devolver</span><strong class="refund">{{money $t.Refund}}</strong></div>{{end}}</div>
 {{template "rounds-order-list" .}}{{end}}

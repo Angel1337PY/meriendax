@@ -228,7 +228,7 @@ func TestOpsCollections(t *testing.T) {
 	}
 	b := res.Body
 	mustContain(t, b, "Control de cobranzas", "Participante", "Jo el Pérez", "Parcial", "Pendiente", "Cerrado",
-		`2 ×</span> Empanada de jamón`, "G. 12.000", "G. 13.000", "<strong>3</strong>", "Ver todos mis pedidos organizados",
+		`2 ×</span> Empanada de jamón`, "G. 12.000", "G. 13.000", `Con saldo <span class="count">2</span>`, `Todos <span class="count">3</span>`, "Ver todos mis pedidos organizados",
 		`name="return_to" value="collections"`, `name="collection_round" value="`+itoa(r1)+`"`, `name="collection_status" value="pending"`,
 		`action="/recepciones/`+itoa(r1)+`/pedidos/`+itoa(partial)+`/pago"`)
 	mustNotContain(t, b, "<strong>Organizador</strong>", "Cancelado</strong>")
@@ -256,11 +256,23 @@ func TestOpsCollections(t *testing.T) {
 	b = admin.get("/cobranzas?round=" + itoa(r1)).Body
 	mustContain(t, b, "Ver todos los pedidos")
 
-	// A favor.
+	// Pagado de más: queda a devolver, sin signo menos.
 	a.S.DB.MustExec("UPDATE orders SET paid_amount=12000 WHERE id=?", partial)
-	b = collector.get("/cobranzas?round=" + itoa(r1) + "&status=all").Body
-	mustContain(t, b, "A favor", "G. -2.000")
-	mustNotContain(t, collector.get("/cobranzas?round="+itoa(r1)).Body, "<strong>Participante</strong>")
+	b = collector.get("/cobranzas?round=" + itoa(r1)).Body
+	mustContain(t, b, "A devolver", "Devolver G. 2.000")
+	mustNotContain(t, b, "G. -2.000")
+	// Un pedido cancelado con pagos aparece a devolver y se salda devolviendo todo.
+	cancelled := a.opsOrder(r1, nil, "Devuelto", "cancelled", 4000, opsItem{1, "Empanada de jamón", 5000, 1})
+	b = collector.get("/cobranzas?round=" + itoa(r1)).Body
+	mustContain(t, b, "Devuelto", "Pedido cancelado", "Devolver G. 4.000", "G. 6.000")
+	collector.post("/recepciones/"+itoa(r1)+"/pedidos/"+itoa(cancelled)+"/pago", url.Values{"payment_mode": {"paid"}})
+	var refunded int64
+	a.S.DB.Get(&refunded, "SELECT paid_amount FROM orders WHERE id=?", cancelled)
+	if refunded != 0 {
+		t.Fatalf("la devolución no saldó el pedido cancelado: %d", refunded)
+	}
+	// Con saldo incluye lo que hay que devolver.
+	mustContain(t, collector.get("/cobranzas?round="+itoa(r1)).Body, "<strong>Participante</strong>")
 }
 
 func TestOpsPending(t *testing.T) {

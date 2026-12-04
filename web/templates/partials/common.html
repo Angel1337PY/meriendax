@@ -14,11 +14,13 @@
 {{define "photo-thumb"}}{{if .HasPhoto}}<button type="button" class="photo-thumbnail" data-photo-preview="/fotos/{{.ID}}" data-photo-title="{{.Name}}" aria-label="Ver foto de {{.Name}}"><img src="/fotos/{{.ID}}" alt="{{.Name}}" loading="lazy" width="64" height="64"></button>{{else}}<span class="photo-placeholder" aria-label="Sin foto">Sin foto</span>{{end}}{{end}}
 
 {{/* Formulario de pago. Recibe dict: View, Order (BillingOrder u Order con ID, RoundID, PaidAmount, PaymentMethod), Hidden (map opcional). */}}
-{{define "payment-form"}}<form method="post" action="/recepciones/{{.Order.RoundID}}/pedidos/{{.Order.ID}}/pago" class="payment-form" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" .View}}{{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}
-<label>Estado<select name="payment_mode"><option value="amount">Importe recibido</option><option value="paid">Marcar pagado (total exacto)</option><option value="pending">Marcar pendiente (cero)</option></select></label>
-<label>Importe recibido acumulado (G.)<input type="number" name="paid_amount" value="{{.Order.PaidAmount}}" min="0" max="1000000000" step="1" required></label>
-<label>Forma de pago<input name="payment_method" value="{{.Order.PaymentMethod}}" maxlength="80" placeholder="Efectivo, transferencia…"></label>
-<button class="primary compact">Guardar pago</button></form>{{end}}
+{{define "payment-form"}}{{$o := .Order}}<form method="post" action="/recepciones/{{$o.RoundID}}/pedidos/{{$o.ID}}/pago" class="payment-form" data-total="{{$o.Total}}" data-paid="{{$o.PaidAmount}}" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" .View}}{{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}
+<label>Registrar<select name="payment_mode"><option value="add">Recibí ahora</option><option value="paid">Pagó todo</option><option value="amount">Corregir lo cobrado</option><option value="pending">Sin pagos</option></select></label>
+<label data-mode="add">Importe (G.)<input type="number" name="received" min="1" max="1000000000" step="1" inputmode="numeric" required></label>
+<label data-mode="amount" hidden>Cobrado en total (G.)<input type="number" name="paid_amount" value="{{$o.PaidAmount}}" min="0" max="1000000000" step="1" inputmode="numeric" disabled></label>
+<label>Forma de pago<input name="payment_method" value="{{$o.PaymentMethod}}" maxlength="80" placeholder="Efectivo, transferencia…"></label>
+<output class="payment-after" aria-live="polite"></output>
+<button class="primary compact">Registrar pago</button></form>{{end}}
 
 {{/* Buscador compacto para la cabecera de una lista. Recibe un Search. */}}
 {{define "quick-search"}}<form method="get" action="{{.Action}}" class="quick-search" data-search hx-sync="this:replace" hx-get="{{.Action}}" hx-trigger="input changed delay:400ms from:find input[name=q], search from:find input[name=q], submit" hx-target="#results" hx-select="#results" hx-swap="outerHTML show:none" hx-replace-url="true">{{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}<label class="sr-only" for="search-q">{{.Label}}</label><input id="search-q" name="q" type="search" value="{{.Q}}" maxlength="100" placeholder="{{.Label}}…"><button class="sr-only">Buscar</button></form>{{end}}

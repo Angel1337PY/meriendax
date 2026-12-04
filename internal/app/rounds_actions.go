@@ -398,6 +398,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	var undo *PaymentUndo
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 		ctx := r.Context()
 		u, err := actorInTx(r, tx)
@@ -408,30 +409,34 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		if round.Status == "cancelled" {
-			return Fail("El pedido está cancelado.")
-		}
-		if !CanRecordPayment(u, round) {
+		// Quien recepciona o cualquier administrador registra pagos; en una recepción cancelada solo se devuelve lo cobrado.
+		if !u.IsAdmin && round.CollectorID != u.ID {
 			return Fail("Solo el receptor de este pedido o un administrador puede registrar pagos.")
 		}
 		var order struct {
 			ID     int64  `db:"id"`
 			Status string `db:"status"`
+			Paid   int64  `db:"paid_amount"`
+			Method string `db:"payment_method"`
 			Total  int64  `db:"total"`
 		}
-		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,COALESCE(SUM(i.quantity*i.unit_price),0) total FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
+		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
 		if db.IsNoRows(err) {
 			return Fail("Pedido inexistente.")
 		}
 		if err != nil {
 			return err
 		}
-		if order.Status == "cancelled" {
-			return Fail("No se pueden registrar pagos en un pedido cancelado.")
-		}
 		mode, err := FormText(r, "payment_mode", 20, true)
 		if err != nil {
 			return err
+		}
+		if order.Status == "cancelled" || round.Status == "cancelled" {
+			// Sin total: "paid" salda el pedido devolviendo todo lo cobrado; "Deshacer" lo restituye.
+			if mode != "paid" && !(mode == "amount" && r.PostForm.Get("undo") == "1") {
+				return Fail("No se pueden registrar pagos en un pedido cancelado.")
+			}
+			order.Total = 0
 		}
 		var amount int64
 		switch mode {
@@ -439,6 +444,12 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 			amount = order.Total
 		case "pending":
 			amount = 0
+		case "add":
+			received, err := FormInt(r, "received", 1, 1000000000)
+			if err != nil {
+				return Fail("Ingresá el importe recibido.")
+			}
+			amount = order.Paid + received
 		case "amount":
 			if amount, err = FormInt(r, "paid_amount", 0, 1000000000); err != nil {
 				return err
@@ -450,14 +461,23 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		undo = &PaymentUndo{RoundID: roundID, OrderID: order.ID, Paid: order.Paid, Method: order.Method}
 		_, err = tx.ExecContext(ctx, "UPDATE orders SET paid_amount=?,payment_method=? WHERE id=?", amount, method, order.ID)
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	sessionFrom(r).SetPlaced(orderID)
+	sess := sessionFrom(r)
+	sess.SetPlaced(orderID)
+	msg := "Pago registrado."
+	if r.PostForm.Get("undo") == "1" {
+		msg = "Pago deshecho."
+	} else {
+		sess.Undo = undo
+	}
 	if r.PostForm.Get("return_to") == "collections" {
+		undo.Hidden = map[string]string{"return_to": "collections", "collection_round": r.PostForm.Get("collection_round"), "collection_status": r.PostForm.Get("collection_status")}
 		status := "pending"
 		if r.PostForm.Get("collection_status") == "all" {
 			status = "all"
@@ -466,7 +486,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 		if n, err := ParseInt(r.PostForm.Get("collection_round"), 1, 1<<62); err == nil {
 			dest += "&round=" + strconv.FormatInt(n, 10)
 		}
-		return s.saved(w, r, dest)
+		return s.done(w, r, msg, dest)
 	}
-	return s.saved(w, r, roundPath(roundID))
+	return s.done(w, r, msg, roundPath(roundID))
 }

@@ -40,7 +40,7 @@
 </nav>{{end}}
 </header>
 <div>
-<main id="main">{{if .Error}}<div class="alert error" role="alert">{{.Error}}</div>{{end}}{{if .Flash}}<div class="alert success" role="status">{{.Flash}}</div>{{end}}{{template "content" .}}</main>
+<main id="main">{{if .Error}}<div class="alert error" role="alert">{{.Error}}</div>{{end}}{{if .Flash}}<div class="alert success" role="status"><span>{{.Flash}}</span>{{with .Undo}}<form method="post" action="/recepciones/{{.RoundID}}/pedidos/{{.OrderID}}/pago" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $}}{{range $k, $val := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="undo" value="1"><input type="hidden" name="payment_mode" value="amount"><input type="hidden" name="paid_amount" value="{{.Paid}}"><input type="hidden" name="payment_method" value="{{.Method}}"><button class="link-button">Deshacer</button></form>{{end}}</div>{{end}}{{template "content" .}}</main>
 <footer class="site-foot">MeriendaX · Una pausa compartida, las cuentas claras.</footer>
 </div>
 </div>

@@ -114,13 +114,15 @@ func NewOrderContext(u *User, round *Round) *OrderContext {
 
 // ---------- Cobranzas ----------
 
-// BillingOrder es un pedido activo con su total, para cobranzas y saldos.
+// BillingOrder es un pedido con su total efectivo, para cobranzas y saldos.
+// Un pedido cancelado, o de una recepción cancelada, no suma total: lo pagado queda a devolver.
 type BillingOrder struct {
 	ID            int64  `db:"id"`
 	RoundID       int64  `db:"round_id"`
 	UserID        *int64 `db:"user_id"`
 	PaidAmount    int64  `db:"paid_amount"`
 	PaymentMethod string `db:"payment_method"`
+	OrderStatus   string `db:"order_status"`
 	Name          string `db:"name"`
 	VenueName     string `db:"venue_name"`
 	OrderedAt     string `db:"ordered_at"`
@@ -128,20 +130,36 @@ type BillingOrder struct {
 	Total         int64  `db:"total"`
 }
 
-// Balance es total menos lo pagado.
+// Balance es total menos lo pagado: positivo se cobra, negativo se devuelve.
 func (o BillingOrder) Balance() int64 { return o.Total - o.PaidAmount }
 
-// BillingTotals resume importes de un conjunto de pedidos.
-type BillingTotals struct {
-	Count   int64 `db:"count"`
-	Total   int64 `db:"total"`
-	Paid    int64 `db:"paid"`
-	Pending int64 `db:"pending"`
+// Cancelled indica un pedido sin total por cancelación del pedido o de su recepción.
+func (o BillingOrder) Cancelled() bool {
+	return o.OrderStatus == "cancelled" || o.RoundStatus == "cancelled"
 }
 
-// BillingQuery arma la consulta de pedidos activos de recepciones no canceladas.
+// BillingTotals resume importes de un conjunto de pedidos. Total = Paid + Pending.
+type BillingTotals struct {
+	Count   int64 `db:"count"`   // pedidos del alcance
+	Open    int64 `db:"open"`    // pedidos con saldo a cobrar o a devolver
+	Total   int64 `db:"total"`   // total de los pedidos vigentes
+	Paid    int64 `db:"paid"`    // cobrado, hasta el total de cada pedido
+	Pending int64 `db:"pending"` // a cobrar
+	Refund  int64 `db:"refund"`  // a devolver: pagos de más y de pedidos cancelados
+}
+
+// BillingFilter elige qué pedidos lista BillingQuery.
+type BillingFilter int
+
+const (
+	BillAll  BillingFilter = iota // todos los del alcance
+	BillOwed                      // con saldo a cobrar
+	BillOpen                      // con saldo a cobrar o a devolver
+)
+
+// BillingQuery arma la consulta de pedidos vigentes y de pedidos cancelados con pagos.
 // scope: "collector" (rondas que recepciona userID), "user" (pedidos de userID) o "all".
-func BillingQuery(scope string, userID int64, roundID int64, pendingOnly bool) (string, []any) {
+func BillingQuery(scope string, userID int64, roundID int64, filter BillingFilter) (string, []any) {
 	var args []any
 	identity := "1=1"
 	switch scope {
@@ -153,31 +171,68 @@ func BillingQuery(scope string, userID int64, roundID int64, pendingOnly bool) (
 	default:
 		panic("consulta de cobranzas inválida")
 	}
-	filter := ""
+	where := ""
 	if roundID > 0 {
-		filter = " AND r.id=?"
+		where = " AND r.id=?"
 		args = append(args, roundID)
 	}
 	having := ""
-	if pendingOnly {
+	switch filter {
+	case BillOwed:
 		having = " HAVING total>o.paid_amount"
+	case BillOpen:
+		having = " HAVING total<>o.paid_amount"
 	}
-	sql := `SELECT o.id,o.round_id,o.user_id,o.paid_amount,o.payment_method,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name,
+	sql := `SELECT o.id,o.round_id,o.user_id,o.paid_amount,o.payment_method,o.status order_status,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name,
 		r.venue_name,r.created_at ordered_at,r.status round_status,
-		COALESCE(SUM(i.quantity*i.unit_price),0) total
+		CASE WHEN o.status='active' AND r.status<>'cancelled' THEN COALESCE(SUM(i.quantity*i.unit_price),0) ELSE 0 END total
 		FROM orders o JOIN rounds r ON r.id=o.round_id LEFT JOIN users u ON u.id=o.user_id
 		LEFT JOIN order_items i ON i.order_id=o.id
-		WHERE o.status='active' AND r.status<>'cancelled' AND ` + identity + filter + `
+		WHERE ((o.status='active' AND r.status<>'cancelled') OR o.paid_amount>0) AND ` + identity + where + `
 		GROUP BY o.id` + having + ` ORDER BY r.created_at DESC,r.id DESC,name,o.id`
 	return sql, args
 }
 
-// LoadBillingTotals suma pedidos, pagos y saldos pendientes del alcance indicado.
-func (s *Server) LoadBillingTotals(ctx context.Context, scope string, userID, roundID int64, pendingOnly bool) (BillingTotals, error) {
-	q, args := BillingQuery(scope, userID, roundID, pendingOnly)
+// LoadBillingTotals suma pedidos, cobros y saldos del alcance indicado.
+func (s *Server) LoadBillingTotals(ctx context.Context, scope string, userID, roundID int64) (BillingTotals, error) {
+	q, args := BillingQuery(scope, userID, roundID, BillAll)
 	var t BillingTotals
-	err := s.DB.GetContext(ctx, &t, "SELECT COUNT(*) count,COALESCE(SUM(total),0) total,COALESCE(SUM(paid_amount),0) paid,COALESCE(SUM(MAX(0,total-paid_amount)),0) pending FROM ("+q+") financial_totals", args...)
+	err := s.DB.GetContext(ctx, &t, `SELECT COUNT(*) count,COALESCE(SUM(total<>paid_amount),0) open,COALESCE(SUM(total),0) total,
+		COALESCE(SUM(MIN(paid_amount,total)),0) paid,COALESCE(SUM(MAX(0,total-paid_amount)),0) pending,COALESCE(SUM(MAX(0,paid_amount-total)),0) refund
+		FROM (`+q+`) financial_totals`, args...)
 	return t, err
+}
+
+// BalanceBadgeClass y BalanceBadgeLabel dan el sello de un pedido según su saldo.
+func BalanceBadgeClass(balance int64, cancelled bool) string {
+	switch {
+	case balance < 0:
+		return "refund"
+	case cancelled:
+		return "cancelled"
+	case balance == 0:
+		return "paid"
+	}
+	return "pending"
+}
+
+func BalanceBadgeLabel(balance, paid int64, cancelled bool) string {
+	switch {
+	case balance < 0:
+		return "A devolver"
+	case cancelled:
+		return "Cancelado"
+	case balance == 0:
+		return "Pagado"
+	case paid > 0:
+		return "Parcial"
+	}
+	return "Pendiente"
+}
+
+func (o BillingOrder) BadgeClass() string { return BalanceBadgeClass(o.Balance(), o.Cancelled()) }
+func (o BillingOrder) BadgeLabel() string {
+	return BalanceBadgeLabel(o.Balance(), o.PaidAmount, o.Cancelled())
 }
 
 // LoadItems devuelve las líneas de los pedidos indicados, agrupadas por pedido.
@@ -212,7 +267,7 @@ type PendingData struct {
 // LoadPending carga los pedidos con saldo de la cuenta actual. size: 5 en inicio, 15 en la pantalla propia.
 func (s *Server) LoadPending(r *http.Request, size int, onHome bool) (*PendingData, error) {
 	u := CurrentUser(r)
-	q, args := BillingQuery("user", u.ID, 0, true)
+	q, args := BillingQuery("user", u.ID, 0, BillOwed)
 	d := &PendingData{OnHome: onHome}
 	var err error
 	if d.DebtPager, err = s.Paginate(r, &d.Debts, q, args, size, "debts_p"); err != nil {
@@ -225,7 +280,7 @@ func (s *Server) LoadPending(r *http.Request, size int, onHome bool) (*PendingDa
 	if d.DebtItems, err = s.LoadItems(r.Context(), ids); err != nil {
 		return nil, err
 	}
-	t, err := s.LoadBillingTotals(r.Context(), "user", u.ID, 0, true)
+	t, err := s.LoadBillingTotals(r.Context(), "user", u.ID, 0)
 	d.PendingTotal = t.Pending
 	return d, err
 }

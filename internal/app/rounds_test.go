@@ -32,7 +32,7 @@ func roundsOK(c *client, path string, form url.Values) response {
 	if res.Code != http.StatusSeeOther {
 		c.a.t.Fatalf("POST %s: %d", path, res.Code)
 	}
-	if page := c.get(res.Location); !strings.Contains(page.Body, "Cambios guardados.") {
+	if page := c.get(res.Location); !strings.Contains(page.Body, "Cambios guardados.") && !strings.Contains(page.Body, "Pago registrado.") {
 		c.a.t.Fatalf("POST %s no guardó: %s", path, roundsAlert(page.Body))
 	}
 	return res
@@ -145,7 +145,7 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/cerrar", nil), "Este pedido ya terminó."), "no se cierra dos veces")
 	roundsOK(admin, "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"12000"}, "payment_method": {"Efectivo"}})
 	roundsExpect(t, !strings.Contains(person.get("/").Body, `id="my-pending-orders"`), "un saldo a favor no es deuda")
-	roundsExpect(t, strings.Contains(admin.get("/recepciones/1").Body, "A favor"), "muestra saldo a favor")
+	roundsExpect(t, strings.Contains(admin.get("/recepciones/1").Body, "Devolver G. 2.000"), "muestra el saldo a devolver")
 
 	otherAdmin := a.login("Otro admin", true)
 	roundsOK(otherAdmin, "/recepciones", url.Values{"venue_id": {"1"}})
@@ -157,14 +157,14 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsOK(admin, "/recepciones/2/cancelar", nil)
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=2") == "cancelled", "el administrador cancela una recepción cerrada ajena")
 	roundsExpect(t, !strings.Contains(person.get("/").Body, `id="my-pending-orders"`), "recepción cancelada no genera deuda")
-	roundsExpect(t, strings.Contains(roundsMsg(person, "/recepciones/2", "/recepciones/2/pedidos/3/pago", url.Values{"payment_mode": {"paid"}}), "está cancelado"), "cancelación bloquea pagos")
+	roundsExpect(t, strings.Contains(roundsMsg(person, "/recepciones/2", "/recepciones/2/pedidos/3/pago", url.Values{"payment_mode": {"paid"}}), "Solo el receptor"), "una persona no registra pagos")
 
 	roundsOK(admin, "/recepciones/1/pedidos/2/cancelar", nil)
 	roundsExpect(t, a.roundsStr("SELECT status FROM orders WHERE id=2") == "cancelled" && a.roundsInt("SELECT paid_amount FROM orders WHERE id=2") == 12000 && a.roundsInt("SELECT COUNT(*) FROM order_items WHERE order_id=2") == 1, "cancelación individual conserva importe y líneas")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/2/cancelar", nil), "El pedido ya está cancelado."), "no se cancela dos veces")
-	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"paid"}}), "pedido cancelado"), "pedido cancelado bloquea pagos")
+	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"1"}}), "pedido cancelado"), "pedido cancelado bloquea pagos")
 	page = admin.get("/recepciones/1").Body
-	roundsExpect(t, strings.Contains(page, "A devolver") && strings.Contains(page, "Cancelado el") && strings.Contains(page, "G. -12.000"), "vista indica cancelación e importe a devolver")
+	roundsExpect(t, strings.Contains(page, "A devolver") && strings.Contains(page, "Cancelado el") && strings.Contains(page, "Devolver G. 12.000") && !strings.Contains(page, "G. -12.000"), "vista indica cancelación e importe a devolver")
 	roundsOK(admin, "/recepciones/1/cancelar", nil)
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "cancelled", "el administrador cancela una recepción cerrada")
 
@@ -248,9 +248,12 @@ func TestRoundsClosedPayments(t *testing.T) {
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"paid"}}), "Solo el receptor") && paid(1) == 0, "el permiso se comprueba en cada guardado")
 	a.S.DB.Exec("UPDATE users SET is_admin=1 WHERE id=4")
 	roundsOK(admin, "/recepciones/1/pedidos/1/cancelar", nil)
-	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"paid"}}), "pedido cancelado"), "no se cobra un pedido cancelado")
+	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"5000"}}), "pedido cancelado"), "no se cobra un pedido cancelado")
+	a.S.DB.Exec("UPDATE orders SET paid_amount=3000 WHERE id=1")
+	roundsOK(admin, "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"paid"}})
+	roundsExpect(t, paid(1) == 0, "devolver lo cobrado salda un pedido cancelado")
 	roundsOK(admin, "/recepciones/2/cancelar", nil)
-	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/2", "/recepciones/2/pedidos/2/pago", url.Values{"payment_mode": {"paid"}}), "está cancelado") && paid(2) == 0, "recepción cancelada bloquea pagos al administrador")
+	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/2", "/recepciones/2/pedidos/2/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"5000"}}), "pedido cancelado") && paid(2) == 0, "recepción cancelada bloquea pagos al administrador")
 	roundsExpect(t, !strings.Contains(admin.get("/recepciones/2").Body, "Registrar pago"), "sin controles de pago en recepción cancelada")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/2", "/recepciones/2/cancelar", nil), "Este pedido ya terminó."), "no se cancela dos veces")
 }
@@ -397,4 +400,19 @@ func TestRoundsPagination(t *testing.T) {
 	roundsExpect(t, len(regexp.MustCompile(`/pedidos/\d+/cancelar"`).FindAllString(order, -1)) == 15, "pedidos del equipo paginados")
 	home := participant.get("/").Body
 	roundsExpect(t, !strings.Contains(home, `class="order-form"`) && !strings.Contains(home, `class="history"`), "el inicio no carga selector ni historial")
+}
+
+func TestRoundsPaymentReceivedAndUndo(t *testing.T) {
+	a := newTestApp(t)
+	admin := a.login("Admin", true)
+	person := a.login("Ana", false)
+	roundsOK(admin, "/recepciones", url.Values{"venue_id": {"1"}})
+	roundsOK(person, "/recepciones/1/personas/2", roundsQty("1", "2"))
+	roundsOK(admin, "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"add"}, "received": {"3000"}})
+	roundsOK(admin, "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"add"}, "received": {"2000"}})
+	roundsExpect(t, a.roundsInt("SELECT paid_amount FROM orders WHERE id=1") == 5000, "Recibí ahora suma a lo cobrado")
+	page := admin.follow(admin.post("/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"paid"}}))
+	roundsExpect(t, strings.Contains(page.Body, "Pago registrado.") && strings.Contains(page.Body, `name="undo" value="1"`) && strings.Contains(page.Body, `name="paid_amount" value="5000"`), "ofrece deshacer el pago")
+	page = admin.follow(admin.post("/recepciones/1/pedidos/1/pago", url.Values{"undo": {"1"}, "payment_mode": {"amount"}, "paid_amount": {"5000"}}))
+	roundsExpect(t, strings.Contains(page.Body, "Pago deshecho.") && a.roundsInt("SELECT paid_amount FROM orders WHERE id=1") == 5000, "deshacer restituye lo cobrado")
 }

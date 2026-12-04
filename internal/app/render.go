@@ -34,6 +34,7 @@ type View struct {
 	Version            string
 	Assets             string // versión de los archivos estáticos
 	Placed             int64  // comanda recién guardada o cobrada
+	Undo               *PaymentUndo
 	Path               string
 	Data               any
 }
@@ -94,6 +95,10 @@ func (s *Server) view(r *http.Request, title, screen string, data any) *View {
 		v.CSRF = sess.CSRF
 		if sess.Placed != 0 {
 			v.Placed, sess.Placed = sess.Placed, 0
+			sess.Changed()
+		}
+		if sess.Undo != nil {
+			v.Undo, sess.Undo = sess.Undo, nil
 			sess.Changed()
 		}
 		if sess.Flash != "" || sess.FlashError != "" {
@@ -185,8 +190,20 @@ var templateFuncs = template.FuncMap{
 	"now":      func() string { return time.Now().In(Asuncion).Format("02/01/2006 15:04:05") },
 	"add":      func(a, b any) int64 { return toInt64(a) + toInt64(b) },
 	"sub":      func(a, b any) int64 { return toInt64(a) - toInt64(b) },
-	"mul":      func(a, b any) int64 { return toInt64(a) * toInt64(b) },
-	"int":      toInt64,
+	"plural": func(n any, one, many string) string {
+		if toInt64(n) == 1 {
+			return one
+		}
+		return many
+	},
+	"abs": func(a any) int64 {
+		if n := toInt64(a); n < 0 {
+			return -n
+		}
+		return toInt64(a)
+	},
+	"mul": func(a, b any) int64 { return toInt64(a) * toInt64(b) },
+	"int": toInt64,
 	"deref": func(v any) any {
 		switch t := v.(type) {
 		case *int64:

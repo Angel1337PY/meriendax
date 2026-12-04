@@ -23,13 +23,30 @@ function updateTotal(root = document) {
   });
 }
 
+const money = n => 'G. ' + Math.abs(n).toLocaleString('es-PY');
+
+// Formulario de pago: muestra solo el importe del modo elegido y el saldo que queda.
 function syncPaymentFields(root = document) {
-  root.querySelectorAll('select[name="payment_mode"]').forEach(mode => {
-    const amount = mode.form?.querySelector('input[name="paid_amount"]');
-    if (amount) {
-      amount.disabled = mode.value !== 'amount';
-      amount.required = mode.value === 'amount';
-    }
+  const forms = root.matches?.('form.payment-form') ? [root] : root.querySelectorAll('form.payment-form');
+  forms.forEach(form => {
+    const mode = form.elements.payment_mode.value;
+    form.querySelectorAll('[data-mode]').forEach(label => {
+      const on = label.dataset.mode === mode;
+      label.hidden = !on;
+      const input = label.querySelector('input');
+      input.disabled = !on;
+      input.required = on;
+    });
+    const total = Number(form.dataset.total), paid = Number(form.dataset.paid);
+    const after = {
+      add: paid + Number(form.elements.received.value || 0),
+      paid: total,
+      amount: Number(form.elements.paid_amount.value || 0),
+      pending: 0,
+    }[mode];
+    const balance = total - after;
+    form.querySelector('.payment-after').textContent =
+      balance > 0 ? 'Queda ' + money(balance) + ' a cobrar' : balance < 0 ? 'Quedan ' + money(balance) + ' a devolver' : 'Queda saldado';
   });
 }
 
@@ -94,6 +111,7 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('input', event => {
   if (event.target.matches('[data-price]')) updateTotal();
+  if (event.target.closest('form.payment-form')) syncPaymentFields(event.target.form);
   if (event.target.closest('form.order-form')) unsavedOrder = true;
 });
 document.addEventListener('submit', event => {
