@@ -320,6 +320,9 @@ Sin sello mientras no se recibió nada de un artículo; "Faltan N" cuando la ent
 ### Avisos
 Los avisos de éxito flotan: abajo a la derecha en escritorio y arriba, bajo la barra, en celular (26rem máx.), sin empujar el contenido ni tapar la tira de totales. Los errores quedan en la página, pegajosos arriba. Las notas informativas que no son resultado de una acción (pedido anterior cancelado) usan el aviso neutro en hoja con regla, nunca el verde de éxito.
 
+### Listas desplegables
+Ningún `<select>` ni lista de sugerencias (`<input list>`) se ve con el estilo del navegador: `app.js` los reemplaza por la lista propia (`.picker`) y el control original queda en el formulario con el valor elegido. El campo cerrado se ve como cualquier campo (borde regla, blanco, flecha tinta que gira y pasa a bolígrafo al abrir). La lista abierta es una hoja blanca con borde tinta de 1px y radio 6px, sombra corta y opciones de 40px (44px en celular); la opción marcada con el teclado lleva fondo papel y un filete bolígrafo a la izquierda, y la elegida va en 600 con un tilde carbónico. Se abre hacia arriba si no entra abajo. Teclado: flechas, Inicio/Fin, Enter, Escape y letras para saltar; en las sugerencias, escribir filtra sin distinguir acentos.
+
 ### Ventanas modales
 Todo formulario secundario (registrar o corregir un pago, cambiar nombre, hacer administrador, reiniciar contraseña, configurar o agregar un local) se abre en un `<dialog class="modal">`, nunca desplegado dentro de la página. El botón que lo abre es secundario compacto. La hoja tiene 30rem como máximo, un encabezado con el título ("Registrar pago · Ana") sobre una regla de 2px tinta y un botón de cierre (✕) de 44px; abajo, "Cancelar" (secundario) y la acción (primaria) sobre una regla discontinua. Los pagos muestran arriba Total, Pagado y Saldo en papel. En celular la hoja sube desde abajo, a todo el ancho, con botones de igual ancho. Se cierra con Escape, con ✕, con Cancelar o tocando el fondo.
 

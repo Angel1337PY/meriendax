@@ -179,9 +179,223 @@ function init(root) {
   document.querySelectorAll('.section-nav').forEach(markTabsOverflow);
   document.querySelectorAll('form.order-form').forEach(renderOrder);
   syncPaymentFields(root);
+  enhanceLists(root);
   settleHash();
 }
 addEventListener('resize', () => { measureRail(); document.querySelectorAll('.section-nav').forEach(markTabsOverflow); });
+
+// ---------- Listas desplegables propias ----------
+// Reemplazan la vista de <select> y de <input list> (sugerencias); el control original
+// sigue en el formulario con el valor elegido.
+let pickerSeq = 0;
+const foldText = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+function enhanceLists(root) {
+  const scope = root && root.querySelectorAll ? root : document;
+  const found = [...scope.querySelectorAll('select:not([multiple]):not([data-picker]), input[list]:not([data-picker])')];
+  if (scope.matches?.('select:not([multiple]), input[list]')) found.push(scope);
+  found.forEach(control => (control.tagName === 'SELECT' ? pickerForSelect : pickerForInput)(control));
+}
+
+function labelText(control) {
+  const label = control.closest('label');
+  if (!label) return control.getAttribute('aria-label') || '';
+  return [...label.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join(' ').trim();
+}
+
+function pickerShell(control) {
+  control.dataset.picker = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'picker';
+  control.before(wrap);
+  wrap.append(control);
+  const list = document.createElement('ul');
+  list.className = 'picker-list';
+  list.id = 'picker-list-' + (++pickerSeq);
+  list.setAttribute('role', 'listbox');
+  list.hidden = true;
+  wrap.append(list);
+  // El foco se queda en el control mientras se elige con el mouse o el dedo.
+  list.addEventListener('mousedown', event => event.preventDefault());
+  return { wrap, list };
+}
+
+function fillList(list, items, selected) {
+  list.replaceChildren(...items.map((item, i) => {
+    const li = document.createElement('li');
+    li.id = list.id + '-' + i;
+    li.setAttribute('role', 'option');
+    li.dataset.value = item.value;
+    li.textContent = item.label;
+    li.setAttribute('aria-selected', String(item.value === selected));
+    return li;
+  }));
+}
+
+function placeList(wrap, list) {
+  wrap.classList.remove('up');
+  const box = wrap.getBoundingClientRect();
+  const below = window.innerHeight - box.bottom;
+  if (below < Math.min(list.scrollHeight, 256) + 12 && box.top > below) wrap.classList.add('up');
+}
+
+function setActive(list, control, index) {
+  const options = [...list.children];
+  options.forEach((o, i) => o.classList.toggle('active', i === index));
+  const active = options[index];
+  if (active) {
+    control.setAttribute('aria-activedescendant', active.id);
+    active.scrollIntoView({ block: 'nearest' });
+  } else {
+    control.removeAttribute('aria-activedescendant');
+  }
+}
+
+function activeIndex(list) {
+  return [...list.children].findIndex(o => o.classList.contains('active'));
+}
+
+function openList(wrap, list, control) {
+  if (!list.children.length) { closeList(wrap, list, control); return; }
+  list.hidden = false;
+  wrap.classList.add('open');
+  control.setAttribute('aria-expanded', 'true');
+  placeList(wrap, list);
+}
+
+function closeList(wrap, list, control) {
+  list.hidden = true;
+  wrap.classList.remove('open', 'up');
+  control.setAttribute('aria-expanded', 'false');
+  control.removeAttribute('aria-activedescendant');
+}
+
+function moveActive(list, control, key) {
+  const count = list.children.length;
+  if (!count) return;
+  let index = activeIndex(list);
+  if (key === 'ArrowDown') index = index < 0 ? 0 : Math.min(count - 1, index + 1);
+  else if (key === 'ArrowUp') index = index < 0 ? count - 1 : Math.max(0, index - 1);
+  else if (key === 'Home') index = 0;
+  else if (key === 'End') index = count - 1;
+  else if (key === 'PageDown') index = Math.min(count - 1, Math.max(0, index) + 5);
+  else if (key === 'PageUp') index = Math.max(0, index - 5);
+  setActive(list, control, index);
+}
+
+function pickerForSelect(select) {
+  const { wrap, list } = pickerShell(select);
+  wrap.classList.add('picker-select');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'picker-button';
+  button.setAttribute('role', 'combobox');
+  button.setAttribute('aria-haspopup', 'listbox');
+  button.setAttribute('aria-controls', list.id);
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-label', labelText(select));
+  button.disabled = select.disabled;
+  select.before(button);
+  select.classList.add('picker-native');
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+  const items = () => [...select.options].map(o => ({ value: o.value, label: o.textContent.trim() }));
+  const sync = () => { button.textContent = select.selectedOptions[0]?.textContent.trim() || ''; };
+  sync();
+  select.addEventListener('change', sync);
+  const open = () => {
+    fillList(list, items(), select.value);
+    openList(wrap, list, button);
+    setActive(list, button, Math.max(0, select.selectedIndex));
+  };
+  const close = () => closeList(wrap, list, button);
+  const choose = index => {
+    const option = list.children[index];
+    close();
+    if (!option || option.dataset.value === select.value) return;
+    select.value = option.dataset.value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  let typed = '', typedAt = 0;
+  button.addEventListener('click', () => (list.hidden ? open() : close()));
+  button.addEventListener('blur', close);
+  button.addEventListener('keydown', event => {
+    const key = event.key;
+    if (list.hidden) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Home', 'End'].includes(key)) { event.preventDefault(); open(); if (key === 'Home' || key === 'End') moveActive(list, button, key); }
+      return;
+    }
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(key)) { event.preventDefault(); moveActive(list, button, key); }
+    else if (key === 'Enter' || key === ' ') { event.preventDefault(); choose(activeIndex(list)); }
+    else if (key === 'Escape') { event.preventDefault(); close(); }
+    else if (key === 'Tab') choose(activeIndex(list));
+    else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      // Escribir salta a la opción que empieza con esas letras.
+      typed = (Date.now() - typedAt > 700 ? '' : typed) + foldText(key);
+      typedAt = Date.now();
+      const index = [...list.children].findIndex(o => foldText(o.textContent).startsWith(typed));
+      if (index >= 0) setActive(list, button, index);
+    }
+  });
+  list.addEventListener('click', event => {
+    const option = event.target.closest('[role="option"]');
+    if (option) choose([...list.children].indexOf(option));
+  });
+}
+
+function pickerForInput(input) {
+  const source = document.getElementById(input.getAttribute('list'));
+  const values = source ? [...source.options].map(o => o.value).filter(Boolean) : [];
+  input.removeAttribute('list');
+  const { wrap, list } = pickerShell(input);
+  wrap.classList.add('picker-input');
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-expanded', 'false');
+  input.autocomplete = 'off';
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'picker-toggle';
+  toggle.tabIndex = -1;
+  toggle.setAttribute('aria-hidden', 'true');
+  input.after(toggle);
+  const show = all => {
+    const text = foldText(input.value.trim());
+    const matches = values.filter(v => all || !text || foldText(v).includes(text));
+    fillList(list, matches.map(v => ({ value: v, label: v })), input.value.trim());
+    openList(wrap, list, input);
+  };
+  const close = () => closeList(wrap, list, input);
+  const choose = index => {
+    const option = list.children[index];
+    close();
+    if (!option) return;
+    input.value = option.dataset.value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  input.addEventListener('input', event => { if (event.isTrusted) show(false); });
+  input.addEventListener('click', () => { if (list.hidden) show(true); });
+  input.addEventListener('blur', close);
+  toggle.addEventListener('mousedown', event => event.preventDefault());
+  toggle.addEventListener('click', () => { if (list.hidden) { input.focus(); show(true); } else close(); });
+  input.addEventListener('keydown', event => {
+    const key = event.key;
+    if (list.hidden) {
+      if (key === 'ArrowDown' || key === 'ArrowUp') { event.preventDefault(); show(true); moveActive(list, input, key); }
+      return;
+    }
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(key)) { event.preventDefault(); moveActive(list, input, key); }
+    else if (key === 'Enter' && activeIndex(list) >= 0) { event.preventDefault(); choose(activeIndex(list)); }
+    else if (key === 'Escape') { event.preventDefault(); close(); }
+  });
+  list.addEventListener('click', event => {
+    const option = event.target.closest('[role="option"]');
+    if (option) choose([...list.children].indexOf(option));
+  });
+}
 
 // Pestañas que no entran (celular): se desvanecen a la derecha hasta llegar al final.
 function markTabsOverflow(nav) {
