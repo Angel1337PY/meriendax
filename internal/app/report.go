@@ -70,7 +70,7 @@ func (s *Server) summaryReportData(ctx context.Context, round *Round) ([]byte, e
 	}
 	d := reportData{
 		Venue:   round.VenueName,
-		Heading: fmt.Sprintf("Recepción N.º %03d", round.ID) + " · " + FormatDateTime(round.CreatedAt) + " · " + RoundStatusLabels[round.Status],
+		Heading: fmt.Sprintf("Recepción %03d", round.ID) + " · " + FormatDateTime(round.CreatedAt) + " · " + RoundStatusLabels[round.Status],
 		Rows:    make([]reportRow, len(lines)),
 	}
 	for i, l := range lines {

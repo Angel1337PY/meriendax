@@ -167,7 +167,7 @@ func (s *Server) guestReviewPage(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	d := &guestReviewData{OrderContext: oc, GuestOrder: order, Search: NewSearch(r, "Buscar usuario")}
+	d := &guestReviewData{OrderContext: oc, GuestOrder: order, Search: NewSearch(r, "Buscar persona")}
 	userName := func(id *int64) (string, error) {
 		if id == nil {
 			return "", nil
@@ -205,7 +205,7 @@ func (s *Server) guestReviewPage(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return s.Render(w, r, "guest-review", "Revisar usuario del pedido", "guest-review", d)
+	return s.Render(w, r, "guest-review", "¿De quién es este pedido?", "guest-review", d)
 }
 
 func (s *Server) guestReview(w http.ResponseWriter, r *http.Request) error {
@@ -241,7 +241,7 @@ func (s *Server) guestReview(w http.ResponseWriter, r *http.Request) error {
 			}
 			err = tx.GetContext(ctx, &found, "SELECT id FROM orders WHERE round_id=? AND user_id=? AND status='active' AND id<>?", round.ID, target, order.ID)
 			if err == nil {
-				return Fail("Esa persona ya tiene un pedido activo en esta recepción. Elegí otra cuenta o dejá el pedido sin usuario.")
+				return Fail("Esa persona ya tiene un pedido activo en esta recepción. Elegí otra persona o dejá el pedido sin asignar.")
 			}
 			if !db.IsNoRows(err) {
 				return err

@@ -193,7 +193,7 @@ func BillingQuery(scope string, userID int64, roundID int64, filter BillingFilte
 	case BillOpen:
 		having = " HAVING total<>o.paid_amount"
 	}
-	sql := `SELECT o.id,o.round_id,o.user_id,o.paid_amount,o.payment_method,o.status order_status,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name,
+	sql := `SELECT o.id,o.round_id,o.user_id,o.paid_amount,o.payment_method,o.status order_status,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin nombre') name,
 		r.venue_name,r.created_at ordered_at,r.status round_status,
 		CASE WHEN o.status='active' AND r.status<>'cancelled' THEN COALESCE(SUM(i.quantity*i.unit_price),0) ELSE 0 END total
 		FROM orders o JOIN rounds r ON r.id=o.round_id LEFT JOIN users u ON u.id=o.user_id
@@ -271,16 +271,20 @@ type PendingData struct {
 	DebtItems    map[int64][]OrderItem
 	DebtPager    Pager
 	PendingTotal int64
+	RefundTotal  int64
 	OnHome       bool
 }
 
-// LoadPending carga los pedidos con saldo de la cuenta actual. size: 5 en inicio, 15 en la pantalla propia.
-func (s *Server) LoadPending(r *http.Request, size int, onHome bool) (*PendingData, error) {
+// LoadPending carga los pedidos con saldo (a cobrar o a devolver) de la cuenta actual.
+// size: 5 en inicio, 15 en la pantalla propia. skipRound deja afuera una recepción (la activa, que Inicio ya muestra).
+func (s *Server) LoadPending(r *http.Request, size int, onHome bool, skipRound int64) (*PendingData, error) {
 	u := CurrentUser(r)
-	q, args := BillingQuery("user", u.ID, 0, BillOwed)
+	q, args := BillingQuery("user", u.ID, 0, BillOpen)
+	q = "SELECT * FROM (" + q + ") pending_rows WHERE round_id<>?"
+	args = append(args, skipRound)
 	d := &PendingData{OnHome: onHome}
 	var err error
-	if d.DebtPager, err = s.Paginate(r, &d.Debts, q, args, size, "debts_p"); err != nil {
+	if d.DebtPager, err = s.Paginate(r, &d.Debts, q+" ORDER BY ordered_at DESC,round_id DESC,id", args, size, "debts_p"); err != nil {
 		return nil, err
 	}
 	ids := make([]int64, len(d.Debts))
@@ -290,8 +294,7 @@ func (s *Server) LoadPending(r *http.Request, size int, onHome bool) (*PendingDa
 	if d.DebtItems, err = s.LoadItems(r.Context(), ids); err != nil {
 		return nil, err
 	}
-	t, err := s.LoadBillingTotals(r.Context(), "user", u.ID, 0)
-	d.PendingTotal = t.Pending
+	err = s.DB.QueryRowContext(r.Context(), "SELECT COALESCE(SUM(MAX(0,total-paid_amount)),0),COALESCE(SUM(MAX(0,paid_amount-total)),0) FROM ("+q+")", args...).Scan(&d.PendingTotal, &d.RefundTotal)
 	return d, err
 }
 
@@ -307,9 +310,43 @@ type PickerProduct struct {
 
 // PickerGroup es una categoría del selector con sus artículos.
 type PickerGroup struct {
-	Name     string // vacío: artículos sin categoría
-	Anchor   string
+	Name   string // vacío: artículos sin categoría
+	Anchor string
+	Items  []PickerItem
+}
+
+// PickerItem es una tarjeta del selector: un artículo, o varios tamaños de un mismo sabor
+// ("Açaí de Frutas - 300 ml", "Açaí de Frutas - 500 ml").
+type PickerItem struct {
+	Name     string
 	Products []PickerProduct
+}
+
+// Variants indica una tarjeta con tamaños.
+func (i PickerItem) Variants() bool { return len(i.Products) > 1 }
+
+// Photo es el artículo cuya foto encabeza la tarjeta, o nil.
+func (i PickerItem) Photo() *PickerProduct {
+	for k := range i.Products {
+		if i.Products[k].HasPhoto {
+			return &i.Products[k]
+		}
+	}
+	return nil
+}
+
+// variantParts separa "Base - Tamaño"; sin guion, el tamaño queda vacío.
+func variantParts(name string) (base, size string) {
+	if k := strings.LastIndex(name, " - "); k > 0 {
+		return strings.TrimSpace(name[:k]), strings.TrimSpace(name[k+3:])
+	}
+	return name, ""
+}
+
+// Size es la parte del nombre que distingue la variante ("300 ml").
+func (p PickerProduct) Size() string {
+	_, size := variantParts(p.DisplayName)
+	return size
 }
 
 // EditorData alimenta el parcial "article-picker".
@@ -362,7 +399,15 @@ func (s *Server) LoadEditorData(r *http.Request, round *Round, orderID int64) (*
 			d.Groups = append(d.Groups, PickerGroup{Name: p.Category, Anchor: "categoria-" + strconv.Itoa(n+1)})
 		}
 		g := &d.Groups[len(d.Groups)-1]
-		g.Products = append(g.Products, p)
+		base, size := variantParts(p.DisplayName)
+		if n := len(g.Items); size != "" && n > 0 && g.Items[n-1].Name == base && g.Items[n-1].Products[0].Size() != "" {
+			g.Items[n-1].Products = append(g.Items[n-1].Products, p)
+			continue
+		}
+		if size == "" {
+			base = p.DisplayName
+		}
+		g.Items = append(g.Items, PickerItem{Name: base, Products: []PickerProduct{p}})
 	}
 	d.Saved = []SavedLine{}
 	if orderID > 0 {
@@ -450,10 +495,27 @@ func (d *EditorData) RepeatTotal() int64 {
 	return t
 }
 
-// ShortDescription quita de la descripción la categoría, que ya encabeza el grupo.
+// ShortDescription deja de la descripción lo que suma algo al nombre: sin la categoría,
+// sin notas del menú importado ("… del menú", "… en el menú") y sin partes cuyas palabras ya están en el nombre.
 func (p PickerProduct) ShortDescription() string {
-	if p.Category == "" {
-		return p.Description
+	name := " " + strings.NewReplacer("-", " ", "·", " ").Replace(db.SortKey(p.DisplayName)) + " "
+	var keep []string
+	for i, part := range strings.Split(p.Description, " · ") {
+		part = strings.TrimSpace(part)
+		key := db.SortKey(part)
+		if part == "" || (i == 0 && part == p.Category) || strings.Contains(key, "del menu") || strings.Contains(key, "en el menu") {
+			continue
+		}
+		redundant := true
+		for _, w := range strings.Fields(key) {
+			if !strings.Contains(name, " "+w+" ") {
+				redundant = false
+				break
+			}
+		}
+		if !redundant {
+			keep = append(keep, part)
+		}
 	}
-	return strings.TrimPrefix(p.Description, p.Category+" · ")
+	return strings.Join(keep, " · ")
 }

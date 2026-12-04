@@ -103,6 +103,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	s.DestroySession(w, r)
+	setPersonCookie(w, r, "", -1) // Salir vuelve a «¿Quién sos?», no a la persona recordada.
 	redirect(w, r, "/")
 	return nil
 }

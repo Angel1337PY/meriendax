@@ -93,7 +93,7 @@ func TestOpsSummary(t *testing.T) {
 		t.Fatalf("resumen: %d", res.Code)
 	}
 	mustContain(t, res.Body, "Resumen para el local", "Açaí con frutas", `<td class="amount">5</td>`, "G. 25.000", "Empanada de carne", "G. 4.000",
-		`href="/recepciones/`+itoa(round)+`/reporte.pdf" target="_blank" rel="noopener" hx-boost="false"`, `aria-current="page">Resumen de artículos`)
+		`href="/recepciones/`+itoa(round)+`/reporte.pdf" target="_blank" rel="noopener" hx-boost="false"`, `aria-current="page">Resumen<span class="tab-long"> de artículos`)
 	mustNotContain(t, res.Body, "NO_DEBE_SALIR_CANCELADO")
 
 	res = admin.get(base + "?q=" + url.QueryEscape("A C A I CON FRUTAS"))
@@ -264,7 +264,7 @@ func TestOpsCollections(t *testing.T) {
 	// Un pedido cancelado con pagos aparece a devolver y se salda devolviendo todo.
 	cancelled := a.opsOrder(r1, nil, "Devuelto", "cancelled", 4000, opsItem{1, "Empanada de jamón", 5000, 1})
 	b = collector.get("/cobranzas?round=" + itoa(r1)).Body
-	mustContain(t, b, "Devuelto", "Pedido cancelado", "Devolver G. 4.000", "G. 6.000")
+	mustContain(t, b, "Devuelto", `<span class="badge cancelled">Cancelado</span>`, "Devolver G. 4.000", "G. 6.000")
 	collector.post("/recepciones/"+itoa(r1)+"/pedidos/"+itoa(cancelled)+"/pago", url.Values{"payment_mode": {"paid"}})
 	var refunded int64
 	a.S.DB.Get(&refunded, "SELECT paid_amount FROM orders WHERE id=?", cancelled)
@@ -356,7 +356,7 @@ func TestOpsSummaryReport(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := string(out)
-		mustContain(t, text, "COCO LOLI", fmt.Sprintf("N.º %03d", round), "19/11/2026 15:54", "Abierta", "Açaí clásico con frutas", "Producto reporte 35",
+		mustContain(t, text, "COCO LOLI", fmt.Sprintf("Recepción %03d", round), "19/11/2026 15:54", "Abierta", "Açaí clásico con frutas", "Producto reporte 35",
 			"Artículo", "Cantidad", "Total (G.)", "Página 1", "$(touch injected) #[x]")
 		mustNotContain(t, text, "NO_DEBE_SALIR_CANCELADO", "Nombre nuevo")
 		if !strings.Contains(strings.Join(strings.Fields(text), " "), "TOTAL 37 37.632") {
@@ -431,8 +431,8 @@ func TestOpsSummaryReportFailure(t *testing.T) {
 	}
 }
 
-// roundMark es la numeración visible de una recepción: "N.º 001".
-func roundMark(id int64) string { return fmt.Sprintf("N.º %03d", id) }
+// roundMark es la numeración visible de una recepción: "Recepción 001".
+func roundMark(id int64) string { return fmt.Sprintf("Recepción %03d", id) }
 
 func TestOpsDeliveryEverything(t *testing.T) {
 	a := newTestApp(t)

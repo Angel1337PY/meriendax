@@ -105,7 +105,7 @@ func TestGuestSuggestionReviewAndStaffEdit(t *testing.T) {
 
 	// El organizador revisa y edita.
 	body := orgClient.get(reviewPath).Body
-	for _, want := range []string{"Revisar usuario del pedido", "Betito", "127.0.0.1", "Aprobar vinculación con Beto", "Pendiente", "Vincular y aprobar"} {
+	for _, want := range []string{"¿De quién es este pedido?", "Betito", "Parece de", "Es de Beto", "Sin revisar", "No es de nadie del equipo"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("la revisión no muestra %q", want)
 		}
@@ -132,7 +132,7 @@ func TestGuestSuggestionReviewAndStaffEdit(t *testing.T) {
 	if reviews != 1 {
 		t.Fatal("falta el registro de revisión")
 	}
-	if body := orgClient.get(reviewPath).Body; !strings.Contains(body, "Aprobado") || !strings.Contains(body, "Revisiones") {
+	if body := orgClient.get(reviewPath).Body; !strings.Contains(body, "Revisado") || !strings.Contains(body, "Revisiones") {
 		t.Fatal("la revisión aprobada debe verse en el historial")
 	}
 

@@ -35,6 +35,19 @@ Producto: [PRODUCT.md](../PRODUCT.md). Historia de la migración: [plan-migracio
   - Configuración en `<meta name="htmx-config">` (compatible con la CSP): `allowEval:false`, `allowScriptTags:false`, `selfRequestsOnly:true`, `historyCacheSize:0`, `refreshOnHistoryMiss:true`, `historyRestoreAsHxRequest:false`, `includeIndicatorStyles:false`. No usar `hx-on`, filtros de eventos (`keyup[...]`) ni `js:` en `hx-vals`: requieren eval.
   - Doble envío: `hx-disabled-elt` en `<body>` deshabilita el botón del formulario mientras la petición está en curso.
 
+## Glosario de la interfaz
+
+Usar siempre estas palabras, en singular o plural según la cantidad:
+
+- **Recepción**: la ronda de pedidos a un local. Se muestra como "Recepción 012" (tres dígitos). Estados: Abierta, Cerrada, Cancelada.
+- **Organiza**: la persona que abre y recibe la recepción.
+- **Pedido**: lo que pide una persona en una recepción; en pantalla es una comanda con su número "N.º 008".
+- **Artículo**: cada producto del catálogo de un local; las variantes de tamaño se escriben "Sabor - Tamaño".
+- **Catálogo**: locales y artículos. **Equipo**: las personas que eligen su nombre. **Historial**: recepciones anteriores.
+- **Entrega**: lo recibido del local, artículo por artículo.
+- Cifras: **Total**, **Pagado**, **Saldo** (lo que falta cobrar), **A cobrar** (suma de saldos), **A devolver** (pagos de más o de pedidos cancelados). Acciones: **Cobrar**, **Registrar pago**, **Corregir lo cobrado**.
+- Pedidos sin nombre del sistema anterior: "¿De quién es este pedido?", con "Es de X" y "No es de nadie del equipo".
+
 ## Rutas
 
 | Dominio (archivo) | Método y ruta | Pantalla / acción |

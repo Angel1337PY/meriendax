@@ -52,7 +52,11 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	pending, err := s.LoadPending(r, 5, true)
+	var skip int64
+	if active != nil {
+		skip = active.ID
+	}
+	pending, err := s.LoadPending(r, 5, true, skip)
 	if err != nil {
 		return err
 	}
@@ -65,11 +69,12 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 		Collections *BillingTotals // saldos de otras recepciones
 		Mine        []OrderItem    // mi pedido en la recepción activa
 		MineTotal   int64
+		MinePaid    int64
 	}{Active: active, Pending: pending}
 	u := CurrentUser(r)
 	if active != nil {
 		var mineID int64
-		err := s.DB.GetContext(r.Context(), &mineID, "SELECT id FROM orders WHERE round_id=? AND user_id=? AND status='active'", active.ID, u.ID)
+		err := s.DB.QueryRowContext(r.Context(), "SELECT id,paid_amount FROM orders WHERE round_id=? AND user_id=? AND status='active'", active.ID, u.ID).Scan(&mineID, &data.MinePaid)
 		if err != nil && !db.IsNoRows(err) {
 			return err
 		}
@@ -136,6 +141,8 @@ func (s *Server) organizePage(w http.ResponseWriter, r *http.Request) error {
 
 type historyRound struct {
 	Round
+	Orders int64 `db:"order_count"`
+	Total  int64 `db:"order_total"`
 }
 
 func (h historyRound) StatusLabel() string { return RoundStatusLabels[h.Status] }
@@ -151,7 +158,10 @@ func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) error {
 	for _, v := range []string{"open", "closed", "cancelled"} {
 		data.Statuses = append(data.Statuses, struct{ Value, Label string }{v, RoundStatusLabels[v]})
 	}
-	q := "SELECT r.*,u.name collector_name FROM rounds r JOIN users u ON u.id=r.collector_id WHERE 1=1"
+	q := "SELECT r.*,u.name collector_name," +
+		"(SELECT COUNT(*) FROM orders o WHERE o.round_id=r.id AND o.status='active') order_count," +
+		"(SELECT COALESCE(SUM(i.quantity*i.unit_price),0) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.round_id=r.id AND o.status='active') order_total" +
+		" FROM rounds r JOIN users u ON u.id=r.collector_id WHERE 1=1"
 	var args []any
 	if data.Q != "" {
 		q += " AND (search_contains(r.venue_name,?)=1 OR search_contains(u.name,?)=1)"
@@ -165,7 +175,7 @@ func (s *Server) historyPage(w http.ResponseWriter, r *http.Request) error {
 	if data.Pager, err = s.Paginate(r, &data.Rounds, q+" ORDER BY r.id DESC", args, 15, "p"); err != nil {
 		return err
 	}
-	return s.Render(w, r, "history", "Historial de pedidos", "history", data)
+	return s.Render(w, r, "history", "Historial", "history", data)
 }
 
 // ---------- Pedidos del equipo ----------
@@ -226,14 +236,14 @@ func (s *Server) orderPage(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	d := &orderPageData{OrderContext: ctx, Search: NewSearch(r, "Buscar persona")}
-	q := `SELECT o.*,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name,COALESCE(SUM(i.quantity*i.unit_price),0) total
+	q := `SELECT o.*,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin nombre') name,COALESCE(SUM(i.quantity*i.unit_price),0) total
 		FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.round_id=? GROUP BY o.id,u.name`
 	args := []any{ctx.Round.ID}
 	if d.Search.Q != "" {
 		q += " HAVING search_contains(COALESCE(u.name,o.guest_name),?)=1"
 		args = append(args, d.Search.Q)
 	}
-	if d.Pager, err = s.Paginate(r, &d.Orders, q+" ORDER BY sort_key(name),o.id", args, 15, "p"); err != nil {
+	if d.Pager, err = s.Paginate(r, &d.Orders, q+" ORDER BY o.id", args, 15, "p"); err != nil {
 		return err
 	}
 	ids := make([]int64, len(d.Orders))

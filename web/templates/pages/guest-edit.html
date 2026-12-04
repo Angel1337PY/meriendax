@@ -2,5 +2,5 @@
 <section class="card editor" id="order-editor"><h1>Pedido de {{$d.EditName}}</h1>
 {{template "search" $d.Editor.Search}}
 <form method="post" action="/recepciones/{{$d.Round.ID}}/invitados/{{$d.EditOrder.ID}}" class="order-form">{{template "csrf" $v}}<input type="hidden" name="quantity_scope" value="page">
-<div id="results">{{template "article-picker" $d.Editor}}</div>
-<label>Observaciones del pedido<textarea name="notes" maxlength="500" rows="2">{{$d.EditOrder.Notes}}</textarea></label><div class="editor-save">{{template "order-draft" $d.Editor}}<button class="primary">Guardar pedido</button></div></form></section>{{end}}
+<label class="order-notes">Observaciones del pedido<textarea name="notes" maxlength="500" rows="1">{{$d.EditOrder.Notes}}</textarea></label><div id="results">{{template "article-picker" $d.Editor}}</div>
+<div class="editor-save">{{template "order-draft" $d.Editor}}<button class="primary">Guardar pedido</button></div></form></section>{{end}}

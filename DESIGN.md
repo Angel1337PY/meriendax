@@ -17,6 +17,8 @@ colors:
   ballpoint-halo: "#c9cffa"
   graphite: "#6b7083"
   rail-line: "#6d7aa0"
+  rail-text: "#cdd3e4"
+  refund: "#2e6f8e"
   error-ink: "#8d0a20"
   error-wash: "#fbecee"
   error-line: "#edb9c1"
@@ -197,11 +199,12 @@ Tres tintas de mostrador sobre papel y azul tinta; cada tinta tiene un significa
 - **Hoja** (sheet): superficie de trabajo: tarjetas, comandas, tira de totales, diálogos.
 - **Regla** (rule), **regla suave** (rule-soft), **regla marcada** (rule-strong): bordes de hojas, separadores de filas y el trazo de campos y bordes discontinuos respectivamente.
 - **Grafito** (graphite): sello neutro, CANCELADO (tachado) y lo que falta recibir en la entrega.
-- **Línea de barra** (rail-line): bordes sobre la barra azul tinta (botón Menú).
+- **Línea de barra** (rail-line): bordes sobre la barra azul tinta (botón Menú). **Texto de barra** (rail-text): ítems inactivos y "Ver tutorial" sobre la barra.
+- **Azul devolución** (refund): exclusivamente lo que hay que devolver (A devolver, sello A DEVOLVER). Separa la devolución del azul bolígrafo de lo escrito.
 - **Avisos**: error en tinta, fondo y borde carbónicos apagados (error-ink, error-wash, error-line); éxito en los equivalentes del verde sello (success-ink, success-wash, success-line). Solo en las franjas de aviso.
 
 ### Named Rules
-**The Three Inks Rule.** Rojo es deuda o acción principal, verde es saldado, azul es lo que escribió la persona. Un color fuera de su significado (un monto pagado en rojo, una acción en verde) es un error.
+**The Three Inks Rule.** Rojo es deuda o acción principal, verde es saldado, azul bolígrafo es lo que escribió la persona y azul devolución lo que se le debe a la persona. Un color fuera de su significado (un monto pagado en rojo, una acción en verde) es un error.
 
 **The One Red Button Rule.** Como máximo una acción primaria roja por grupo de acciones; las demás son secundarias (blanco con borde tinta) o peligrosas (blanco con texto carbónico profundo).
 
@@ -289,8 +292,8 @@ Tácticos y sobrios, de mostrador.
 - **Error:** aviso con fondo #fbecee, borde #edb9c1, texto #8d0a20. Éxito: #e9f3ec / #a9d0b6 / #1f5a38, y se estampa al aparecer.
 
 ### Navigation
-- **Rail:** azul tinta, ítems a 500 en #cdd3e4 con radio 6px; hover tinta suave; el activo es una lengüeta blanca con texto tinta 700 y un punto carbónico de 8px a la derecha. Marca arriba (logo de comanda y "MeriendaX" en Barlow Condensed 1.75rem); cuenta y "Ver tutorial" abajo tras una regla #36446b.
-- **Pestañas de sección:** fila sobre una regla de 2px tinta; inactivas en tinta apagada; la activa es una lengüeta azul tinta con texto blanco y radio solo arriba.
+- **Rail:** azul tinta, ítems a 500 en texto de barra (rail-text) con radio 6px; hover tinta suave; el activo es una lengüeta blanca con texto tinta 700 y un punto carbónico de 8px a la derecha. Marca arriba (logo de comanda y "MeriendaX" en Barlow Condensed 1.75rem); cuenta y "Ver tutorial" abajo tras una regla #36446b.
+- **Pestañas de sección:** fila sobre una regla de 2px tinta; inactivas en tinta apagada; la activa es una lengüeta azul tinta con texto blanco y radio solo arriba. Bajo 700px usan la forma corta ("Pedidos", "Resumen") en una sola línea.
 - **Móvil:** ver Layout.
 
 ### Comanda (signature)
@@ -303,7 +306,13 @@ Una sola hoja dividida en 4 columnas (3 en cobranzas) por reglas discontinuas; e
 Pegada al pie de la hoja, sobre una regla de 2px tinta, con el total en vivo en Barlow Condensed bolígrafo 1.75rem que late al cambiar (escala 1.12 y destello carbónico, 220ms). En celular ocupa una sola franja: los artículos en una línea que se desvanece, el total a 1.375rem y el botón a la derecha.
 
 ### Selector de artículos
-Todos los artículos del local en una sola página, agrupados por categoría (campo del catálogo). Las categorías son píldoras en una fila pegajosa bajo la barra; cada grupo lleva su nombre en Barlow Condensed mayúscula con una regla discontinua. Sin categoría: "Otros", al final. Si la persona no tiene pedido y tiene uno anterior en el mismo local, arriba aparece "Repetir mi último pedido · G. X" con su detalle.
+Todos los artículos del local en una sola página, agrupados por categoría (campo del catálogo). Las categorías son píldoras en una fila pegajosa bajo la barra; cada grupo lleva su nombre en Barlow Condensed mayúscula con una regla discontinua. Sin categoría: "Otros", al final. La píldora de la categoría a la vista se marca en tinta (`aria-current`) y se desplaza para quedar visible. Las variantes de un mismo sabor (nombre "Base - Tamaño") forman una sola tarjeta a todo el ancho: foto de 11rem a la izquierda, el sabor como título y una fila por tamaño (tamaño, precio, contador); en celular la foto va arriba a 8rem de alto. Las tarjetas simples de una fila se estiran a la misma altura. "Observaciones del pedido" va arriba, junto al buscador. Si la persona no tiene pedido y tiene uno anterior en el mismo local, arriba aparece "Repetir mi último pedido · G. X" con su detalle.
+
+### Avisos
+Los avisos de éxito flotan: abajo a la derecha en escritorio y arriba, bajo la barra, en celular (26rem máx.), sin empujar el contenido ni tapar la tira de totales. Los errores quedan en la página, pegajosos arriba. Las notas informativas que no son resultado de una acción (pedido anterior cancelado) usan el aviso neutro en hoja con regla, nunca el verde de éxito.
+
+### Formulario de pago
+Dentro de cada comanda, plegado bajo "Registrar pago": "Recibí (G.)" con separadores de miles al salir del campo, forma de pago y el resultado (vuelto o saldo) calculado al escribir. Corregir lo cobrado es un plegable aparte, "Corregir lo cobrado", que solo aparece si ya hay pagos y pide confirmación.
 
 ### Selector de personas
 Grilla `auto-fill` de botones de mínimo 11rem y 56px de alto, alineados a la izquierda, 600 a 1.0625rem, borde regla marcada con una línea de base de 1px; hover a borde tinta.

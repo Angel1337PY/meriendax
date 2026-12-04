@@ -280,15 +280,20 @@ func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
 	if u.IsAdmin {
 		scope = "all"
 	}
-	filter := BillOpen
-	if d.ShowAll {
-		filter = BillAll
+	q, args := BillingQuery(scope, u.ID, d.Round, BillAll)
+	var where []string
+	if !d.ShowAll {
+		// Con saldo; el pedido recién cobrado sigue a la vista una vez para mostrar su sello.
+		where = append(where, "(total<>paid_amount OR id=?)")
+		args = append(args, sessionFrom(r).Placed)
 	}
-	q, args := BillingQuery(scope, u.ID, d.Round, filter)
-	filtered := "SELECT * FROM (" + q + ") billing_rows"
 	if d.Q != "" {
-		filtered += " WHERE search_contains(name,?)=1"
+		where = append(where, "search_contains(name,?)=1")
 		args = append(args, d.Q)
+	}
+	filtered := "SELECT * FROM (" + q + ") billing_rows"
+	if len(where) > 0 {
+		filtered += " WHERE " + strings.Join(where, " AND ")
 	}
 	var err error
 	if d.Pager, err = s.Paginate(r, &d.Orders, filtered+" ORDER BY ordered_at DESC,round_id DESC,name,id", args, 15, "p"); err != nil {
@@ -324,7 +329,7 @@ func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
 // ---------- Pendientes ----------
 
 func (s *Server) pendingPage(w http.ResponseWriter, r *http.Request) error {
-	p, err := s.LoadPending(r, 15, false)
+	p, err := s.LoadPending(r, 15, false, 0)
 	if err != nil {
 		return err
 	}

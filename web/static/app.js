@@ -53,6 +53,9 @@ function renderOrder(form) {
     li.append(qty, ' ' + l.name);
     return li;
   }));
+  // Sin pedido guardado y sin artículos elegidos no hay nada que guardar.
+  const save = form.querySelector('button[name="save_destination"]');
+  if (save) save.disabled = chosen.length === 0 && JSON.parse(savedEl.dataset.savedLines || '[]').length === 0;
   const output = form.querySelector('#order-total');
   const text = money(chosen.reduce((sum, l) => sum + l.qty * l.price, 0));
   if (output.textContent !== text) {
@@ -76,28 +79,20 @@ function rememberQuantity(input) {
 }
 
 
-// Formulario de pago: muestra solo el importe del modo elegido y el saldo que queda.
+// Formulario de pago: muestra el saldo que queda con el importe escrito.
+const digits = value => Number(String(value || '').replace(/\D/g, '')) || 0;
 function syncPaymentFields(root = document) {
   const forms = root.matches?.('form.payment-form') ? [root] : root.querySelectorAll('form.payment-form');
   forms.forEach(form => {
-    const mode = form.elements.payment_mode.value;
-    form.querySelectorAll('[data-mode]').forEach(label => {
-      const on = label.dataset.mode === mode;
-      label.hidden = !on;
-      const input = label.querySelector('input');
-      input.disabled = !on;
-      input.required = on;
-    });
     const total = Number(form.dataset.total), paid = Number(form.dataset.paid);
-    const after = {
-      add: paid + Number(form.elements.received.value || 0),
-      paid: total,
-      amount: Number(form.elements.paid_amount.value || 0),
-      pending: 0,
-    }[mode];
+    const mode = form.elements.payment_mode.value;
+    const field = mode === 'add' ? form.elements.received : form.elements.paid_amount;
+    const out = form.querySelector('.payment-after');
+    if (!out) return;
+    if (!field.value) { out.textContent = ''; return; }
+    const after = mode === 'add' ? paid + digits(field.value) : digits(field.value);
     const balance = total - after;
-    form.querySelector('.payment-after').textContent =
-      balance > 0 ? 'Queda ' + money(balance) + ' a cobrar' : balance < 0 ? 'Quedan ' + money(balance) + ' a devolver' : 'Queda saldado';
+    out.textContent = balance > 0 ? 'Queda ' + money(balance) + ' a cobrar' : balance < 0 ? 'Quedan ' + money(balance) + ' a devolver' : 'Queda saldado';
   });
 }
 
@@ -118,8 +113,32 @@ function settleHash() {
   document.fonts?.ready.then(() => setTimeout(go, 50));
 }
 
+// Píldoras de categoría: marcan la categoría que está a la vista.
+let sectionSpy;
+function watchMenuSections() {
+  sectionSpy?.disconnect();
+  const nav = document.querySelector('.menu-sections');
+  if (!nav || !('IntersectionObserver' in window)) return;
+  const links = new Map([...nav.querySelectorAll('a')].map(a => [a.hash.slice(1), a]));
+  const visible = new Set();
+  sectionSpy = new IntersectionObserver(entries => {
+    entries.forEach(e => e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id));
+    const first = [...links.keys()].find(id => visible.has(id));
+    links.forEach((a, id) => {
+      if (id === first) {
+        if (a.getAttribute('aria-current') !== 'true') {
+          a.setAttribute('aria-current', 'true');
+          a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      } else a.removeAttribute('aria-current');
+    });
+  }, { rootMargin: '-35% 0px -55% 0px' });
+  document.querySelectorAll('.menu-section').forEach(section => sectionSpy.observe(section));
+}
+
 function init(root) {
   measureRail();
+  watchMenuSections();
   // La pestaña actual siempre a la vista cuando la fila se desplaza (celular).
   document.querySelector('.section-nav a[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   document.querySelectorAll('.section-nav').forEach(markTabsOverflow);
@@ -193,7 +212,6 @@ document.addEventListener('click', event => {
 }, true);
 
 document.addEventListener('change', event => {
-  if (event.target.matches('select[name="payment_mode"]')) syncPaymentFields(event.target.form);
   if (event.target.matches('.file-input')) {
     const name = event.target.files[0]?.name;
     const label = event.target.closest('.file-field')?.querySelector('[data-file-name]');

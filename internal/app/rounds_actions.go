@@ -422,7 +422,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 			Total  int64  `db:"total"`
 			Name   string `db:"name"`
 		}
-		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
+		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin nombre') name FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
 		if db.IsNoRows(err) {
 			return Fail("Pedido inexistente.")
 		}
@@ -447,13 +447,13 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 		case "pending":
 			amount = 0
 		case "add":
-			received, err := FormInt(r, "received", 1, 1000000000)
+			received, err := FormAmount(r, "received", 1, 1000000000)
 			if err != nil {
 				return Fail("Ingresá el importe recibido.")
 			}
 			amount = order.Paid + received
 		case "amount":
-			if amount, err = FormInt(r, "paid_amount", 0, 1000000000); err != nil {
+			if amount, err = FormAmount(r, "paid_amount", 0, 1000000000); err != nil {
 				return err
 			}
 		default:
@@ -467,10 +467,14 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 		switch {
 		case r.PostForm.Get("undo") == "1":
 			msg = "Pago de " + order.Name + " deshecho."
-		case order.Total == 0 && amount < order.Paid:
-			msg = "Devolución a " + order.Name + " registrada: " + Money(order.Paid-amount) + "."
+		case mode == "amount":
+			msg = "Corregiste lo cobrado a " + order.Name + ": " + Money(amount) + "."
+		case amount < order.Paid:
+			msg = "Devolviste " + Money(order.Paid-amount) + " a " + order.Name + "."
+		case amount == order.Paid:
+			msg = "Sin cambios en el pago de " + order.Name + "."
 		default:
-			msg = "Pago de " + order.Name + " registrado: " + Money(amount) + " de " + Money(order.Total) + "."
+			msg = "Cobraste " + Money(amount-order.Paid) + " a " + order.Name + "."
 		}
 		_, err = tx.ExecContext(ctx, "UPDATE orders SET paid_amount=?,payment_method=? WHERE id=?", amount, method, order.ID)
 		return err

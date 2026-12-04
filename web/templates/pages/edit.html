@@ -1,8 +1,8 @@
 {{define "content"}}{{$d := .Data}}{{template "order-heading" .}}{{template "order-tabs" .}}
-{{if $d.PreviousCancelled}}<div class="alert success" role="status">El pedido anterior está cancelado; podés elegir artículos para uno nuevo.</div>{{end}}
+{{if $d.PreviousCancelled}}<div class="alert note" role="status">El pedido anterior está cancelado; podés elegir artículos para uno nuevo.</div>{{end}}
 <section class="card editor" id="order-editor"><h1>Pedido de {{$d.EditName}}</h1>
 {{template "search" $d.EditorData.Search}}
 <form method="post" action="/recepciones/{{$d.Round.ID}}/personas/{{$d.EditID}}" class="order-form">{{template "csrf" .}}<input type="hidden" name="quantity_scope" value="page">
-<div id="results">{{template "article-picker" $d.EditorData}}</div>
-<label>Observaciones del pedido<textarea name="notes" maxlength="500" rows="2">{{if $d.EditOrder}}{{$d.EditOrder.Notes}}{{end}}</textarea></label><div class="editor-save">{{template "order-draft" $d.EditorData}}<button class="primary" name="save_destination" value="order">Guardar pedido</button></div></form></section>
+<label class="order-notes">Observaciones del pedido<textarea name="notes" maxlength="500" rows="1">{{if $d.EditOrder}}{{$d.EditOrder.Notes}}{{end}}</textarea></label><div id="results">{{template "article-picker" $d.EditorData}}</div>
+<div class="editor-save">{{template "order-draft" $d.EditorData}}<button class="primary" name="save_destination" value="order">Guardar pedido</button></div></form></section>
 {{if and .User.IsAdmin $d.EditOrder}}{{with $d.EditOrder}}{{if eq .Status "active"}}<section class="card danger-zone"><h2>Cancelar pedido</h2><form method="post" action="/recepciones/{{$d.Round.ID}}/pedidos/{{.ID}}/cancelar">{{template "csrf" $}}<button class="danger" data-confirm="¿Cancelar el pedido de {{$d.EditName}}?{{if .PaidAmount}} {{money .PaidAmount}} cobrados quedan a devolver.{{end}}">Cancelar el pedido de {{$d.EditName}}</button></form></section>{{end}}{{end}}{{end}}{{end}}
