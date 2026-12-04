@@ -15,8 +15,19 @@ import (
 
 type httpsKey struct{}
 
+// privateNetworks: la propia máquina y las redes privadas (Docker, red local). Es lo que se
+// confía por defecto, así un proxy en el mismo equipo o en la red funciona sin configurar nada.
+const privateNetworks = "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,fc00::/7,fe80::/10"
+
 // ParseTrustedProxies lee una lista de direcciones IP o redes CIDR separadas por comas.
+// Vacía equivale a las redes privadas; "none" no confía en ningún proxy.
 func ParseTrustedProxies(spec string) ([]netip.Prefix, error) {
+	switch strings.ToLower(strings.TrimSpace(spec)) {
+	case "":
+		spec = privateNetworks
+	case "none":
+		return nil, nil
+	}
 	var out []netip.Prefix
 	for _, part := range strings.Split(spec, ",") {
 		part = strings.TrimSpace(part)

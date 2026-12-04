@@ -3,6 +3,7 @@ package app
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 )
@@ -11,6 +12,12 @@ func TestBehindProxy(t *testing.T) {
 	proxies, err := ParseTrustedProxies("10.0.0.0/8, 192.168.1.5")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if p, _ := ParseTrustedProxies(""); !trusted(p, netip.MustParseAddr("172.18.0.1")) || trusted(p, netip.MustParseAddr("8.8.8.8")) {
+		t.Fatal("por defecto se confía solo en redes privadas")
+	}
+	if p, _ := ParseTrustedProxies("none"); len(p) != 0 {
+		t.Fatal("none no debería confiar en nadie")
 	}
 	if _, err := ParseTrustedProxies("no-es-ip"); err == nil {
 		t.Fatal("se esperaba error con una dirección inválida")

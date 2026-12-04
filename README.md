@@ -52,7 +52,9 @@ En Chrome, Edge y Android aparece el botón **Instalar app** en el menú cuando 
 
 ### Detrás de un proxy inverso con HTTPS
 
-Indicar la dirección del proxy en `MERIENDAX_TRUSTED_PROXY` (o `--trusted-proxy`): una o varias IP o redes CIDR separadas por comas, tal como las ve el contenedor (por ejemplo `172.16.0.0/12` si el proxy corre en el mismo equipo con Docker). Desde esas direcciones se toman `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Host`: las cookies se marcan seguras y el límite de intentos de ingreso usa la dirección real de cada persona. De cualquier otro origen esos encabezados se ignoran. El proxy debe reenviar el host original (`Host` o `X-Forwarded-Host`).
+Funciona sin configurar nada si el proxy está en el mismo equipo o en la red local: por defecto se confía en las redes privadas (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` y sus equivalentes IPv6). Desde ahí se toman `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Host`: las cookies se marcan seguras y el límite de intentos de ingreso usa la dirección real de cada persona. De direcciones públicas esos encabezados se ignoran. El proxy debe reenviar el host original (`Host` o `X-Forwarded-Host`).
+
+Para restringirlo, `MERIENDAX_TRUSTED_PROXY` (o `--trusted-proxy`) acepta una o varias IP o redes CIDR separadas por comas; `none` no confía en ningún proxy.
 
 ## Comandos
 

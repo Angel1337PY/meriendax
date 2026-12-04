@@ -25,6 +25,7 @@ type Config struct {
 	// PushContact es el contacto VAPID (mailto: o https:) que se informa a los servicios de avisos.
 	PushContact string
 	// TrustedProxies: direcciones o redes del proxy inverso, separadas por comas.
+	// Vacío confía en las redes privadas; "none" no confía en ninguna.
 	TrustedProxies string
 }
 
