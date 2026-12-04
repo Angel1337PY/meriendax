@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 	_ "time/tzdata" // zona America/Asuncion sin depender del sistema
@@ -93,6 +94,15 @@ func serve(args []string) error {
 		return err
 	}
 	defer database.Close()
+	// Primer administrador desde el entorno (.env): solo si la base no tiene ninguno.
+	switch done, err := app.EnsureInitialAdmin(context.Background(), database, os.Getenv("MERIENDAX_ADMIN_NAME"), os.Getenv("MERIENDAX_ADMIN_PASSWORD")); {
+	case err != nil:
+		return err
+	case done == "created":
+		log.Info("administrador inicial creado", "nombre", strings.TrimSpace(os.Getenv("MERIENDAX_ADMIN_NAME")))
+	case done == "promoted":
+		log.Info("cuenta existente promovida a administradora", "nombre", strings.TrimSpace(os.Getenv("MERIENDAX_ADMIN_NAME")))
+	}
 	srv, err := app.New(database, app.Config{DataDir: *dataDir, Version: version, Typst: *typst, PushContact: *pushContact, TrustedProxies: *proxies}, log)
 	if err != nil {
 		return err

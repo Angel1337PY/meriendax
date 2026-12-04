@@ -15,7 +15,7 @@ docker compose up -d --build
 
 La aplicación queda en el puerto 80 (`MERIENDAX_PORT` lo cambia). Los datos viven en el volumen `meriendax-data` (`/data` dentro del contenedor).
 
-Crear el primer administrador (la contraseña se lee de la variable, no de los argumentos):
+El primer administrador se crea al arrancar con `MERIENDAX_ADMIN_NAME` y `MERIENDAX_ADMIN_PASSWORD` en el `.env` (ver `.env.example`), solo si la base no tiene ninguno. También se puede crear o promover a mano (la contraseña se lee de la variable, no de los argumentos):
 
 ```sh
 docker compose exec -e MERIENDAX_PASSWORD='una-clave-segura' meriendax meriendax set-admin --name Carla
@@ -55,12 +55,14 @@ Dokploy ya ocupa los puertos 80 y 443 con su proxy, así que se usa `compose.dok
 
 1. Crear un servicio **Docker Compose** desde este repositorio con *Compose Path* `./compose.dokploy.yaml`.
 2. En **Domains**, agregar el dominio con *Container Port* `8080` y HTTPS (Let's Encrypt).
-3. Desplegar y crear el primer administrador por SSH en el servidor (la imagen no tiene shell, así que la terminal de Dokploy no abre en el contenedor). La contraseña se escribe sin que se vea ni quede en el historial:
+3. En **Environment**, cargar el primer administrador (ver `.env.example`):
 
    ```sh
-   C=$(docker ps --filter name=meriendax --format '{{.Names}}' | head -1)
-   read -rs -p 'Contraseña: ' P; echo; printf '%s\n' "$P" | docker exec -i "$C" meriendax set-admin --name Carla; unset P
+   MERIENDAX_ADMIN_NAME=Carla
+   MERIENDAX_ADMIN_PASSWORD=una-clave-segura
    ```
+
+4. Desplegar. Al arrancar se crea la cuenta si la base no tiene ningún administrador; después las variables no cambian nada y se pueden borrar.
 
 El proxy de Dokploy queda en una red privada, en la que MeriendaX confía por defecto: con el dominio en HTTPS funcionan la huella, los avisos y la instalación.
 
