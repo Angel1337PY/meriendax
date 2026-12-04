@@ -306,7 +306,7 @@ Hoja troquelada con el número "N.º 012" arriba a la derecha, nombre de la pers
 Una sola hoja dividida en 4 columnas (3 en cobranzas) por reglas discontinuas; etiqueta Label arriba, cifra Numeral abajo; el saldo en carbónico. 2×2 bajo 900px; una columna en cobranzas bajo 700px.
 
 ### Resumen para el local (PDF)
-Hoja A5 blanca para imprimir: borde superior troquelado (fila de perforaciones en regla marcada), el nombre del local como Headline y una tabla de dos columnas, Artículo y Cantidad, con encabezado Label sobre regla de 2px tinta y filas separadas por regla discontinua. La cantidad va en Barlow Condensed bolígrafo, tabular y alineada a la derecha. Sin precios, totales ni datos de la recepción; numeración "1 / 2" al pie solo si hay más de una página. Las fuentes TTF están en `reports/fonts`.
+Una comanda en hoja A5: fondo papel y, centrada, una hoja blanca de 300pt con el borde superior troquelado (semicírculos recortados cada 7pt sobre una regla), bordes en regla y esquinas inferiores redondeadas. Adentro, el nombre del local en Archivo 700, una regla discontinua y las líneas "2 × Artículo" con la cantidad en bolígrafo 700 alineada a la derecha en su columna. Sin precios, totales ni datos de la recepción; "1 / 2" al pie solo si hay más de una página. Las fuentes TTF están en `reports/fonts`.
 
 ### Barra de guardado del editor
 Pegada al pie de la hoja, sobre una regla de 2px tinta, con el total en vivo en Barlow Condensed bolígrafo 1.75rem que late al cambiar (escala 1.12 y destello carbónico, 220ms). En celular ocupa una sola franja: "N artículos" (bolígrafo, subrayado) despliega la lista elegida, el total a 1.375rem y el botón a la derecha.

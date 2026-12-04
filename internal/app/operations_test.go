@@ -369,9 +369,9 @@ func TestOpsSummaryReport(t *testing.T) {
 		}
 		text := string(out)
 		// Solo el local, los artículos y sus cantidades.
-		mustContain(t, text, "COCO LOLI", "Açaí clásico con frutas", "Producto reporte 35", "ARTÍCULO", "CANTIDAD", "$(touch injected) #[x]")
+		mustContain(t, text, "COCO LOLI", "Açaí clásico con frutas", "Producto reporte 35", "$(touch injected) #[x]")
 		mustNotContain(t, text, "NO_DEBE_SALIR_CANCELADO", "Nombre nuevo", "Recepción", "Abierta", "TOTAL", "Total", "G.", "37.632")
-		if !regexp.MustCompile(`Açaí clásico con frutas\s+3\b`).MatchString(text) {
+		if !regexp.MustCompile(`\b3 ×\s+Açaí clásico con frutas`).MatchString(text) {
 			t.Fatalf("cantidad del artículo agrupado:\n%s", text)
 		}
 	}
