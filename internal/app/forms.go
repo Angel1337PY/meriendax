@@ -24,6 +24,11 @@ func FormInt(r *http.Request, key string, min, max int64) (int64, error) {
 	return ParseInt(r.PostForm.Get(key), min, max)
 }
 
+// FormAmount lee un importe en guaraníes que puede traer separador de miles ("4.000").
+func FormAmount(r *http.Request, key string, min, max int64) (int64, error) {
+	return ParseInt(strings.NewReplacer(".", "", " ", "").Replace(r.PostForm.Get(key)), min, max)
+}
+
 // ParseInt convierte v en entero dentro de [min,max].
 func ParseInt(v string, min, max int64) (int64, error) {
 	n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)

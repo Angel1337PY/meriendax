@@ -399,6 +399,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var undo *PaymentUndo
+	var msg string
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 		ctx := r.Context()
 		u, err := actorInTx(r, tx)
@@ -419,8 +420,9 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 			Paid   int64  `db:"paid_amount"`
 			Method string `db:"payment_method"`
 			Total  int64  `db:"total"`
+			Name   string `db:"name"`
 		}
-		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
+		err = tx.GetContext(ctx, &order, "SELECT o.id,o.status,o.paid_amount,o.payment_method,COALESCE(SUM(i.quantity*i.unit_price),0) total,COALESCE(u.name,NULLIF(o.guest_name,''),'Sin usuario') name FROM orders o LEFT JOIN users u ON u.id=o.user_id LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND o.round_id=? GROUP BY o.id", orderID, round.ID)
 		if db.IsNoRows(err) {
 			return Fail("Pedido inexistente.")
 		}
@@ -462,6 +464,14 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		undo = &PaymentUndo{RoundID: roundID, OrderID: order.ID, Paid: order.Paid, Method: order.Method}
+		switch {
+		case r.PostForm.Get("undo") == "1":
+			msg = "Pago de " + order.Name + " deshecho."
+		case order.Total == 0 && amount < order.Paid:
+			msg = "Devolución a " + order.Name + " registrada: " + Money(order.Paid-amount) + "."
+		default:
+			msg = "Pago de " + order.Name + " registrado: " + Money(amount) + " de " + Money(order.Total) + "."
+		}
 		_, err = tx.ExecContext(ctx, "UPDATE orders SET paid_amount=?,payment_method=? WHERE id=?", amount, method, order.ID)
 		return err
 	})
@@ -470,10 +480,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 	}
 	sess := sessionFrom(r)
 	sess.SetPlaced(orderID)
-	msg := "Pago registrado."
-	if r.PostForm.Get("undo") == "1" {
-		msg = "Pago deshecho."
-	} else {
+	if r.PostForm.Get("undo") != "1" {
 		sess.Undo = undo
 	}
 	if r.PostForm.Get("return_to") == "collections" {

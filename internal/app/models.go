@@ -70,6 +70,7 @@ type Product struct {
 	VenueID     int64  `db:"venue_id"`
 	Name        string `db:"name"`
 	Description string `db:"description"`
+	Category    string `db:"category"`
 	UnitPrice   int64  `db:"unit_price"`
 	Active      bool   `db:"active"`
 	HasPhoto    bool   `db:"has_photo"`

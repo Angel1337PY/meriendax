@@ -9,7 +9,7 @@ Producto: [PRODUCT.md](../PRODUCT.md). Historia de la migración: [plan-migracio
 - **Acciones correctas**: `return s.saved(w, r, destino)` → "Cambios guardados." y 303.
 - **Transacciones**: toda acción que modifica datos va en `db.WithTx(ctx, s.DB, func(tx *sqlx.Tx) error {...})` (BEGIN IMMEDIATE). Validar dentro de la transacción lo que depende del estado (ronda abierta, permisos).
 - **SQL**: directo, con parámetros `?`. Scans con `sqlx` y etiquetas `db:"..."`. Tipos compartidos en `internal/app/models.go`.
-- **Formularios**: `FormText(r, campo, max, obligatorio)`, `FormInt(r, campo, min, max)`, `FormBool`, `PathID(r, "id")`, `QueryText`, `QueryID`. CSRF y límite de cuerpo ya los aplica el middleware.
+- **Formularios**: `FormText(r, campo, max, obligatorio)`, `FormInt(r, campo, min, max)`, `FormAmount` (importes con separador de miles), `FormBool`, `PathID(r, "id")`, `QueryText`, `QueryID`. CSRF y límite de cuerpo ya los aplica el middleware.
 - **Permisos**: `s.RequireUser(h)`, `s.RequireAdmin(msg, h)`, `CanEditTeamOrders`, `CanRecordPayment`, `s.LoadOrderContext(r)` (lee `{id}` de la ruta).
 - **No ejecutar `go mod tidy` ni agregar dependencias.** Ya están `sqlx`, `modernc.org/sqlite`, `x/crypto`, `x/image`.
 
@@ -22,9 +22,10 @@ Producto: [PRODUCT.md](../PRODUCT.md). Historia de la migración: [plan-migracio
 - Parciales disponibles (`partials/common.html`, `partials/orders.html`):
   - `csrf` (View), `pagination` (Pager), `search` (Search), `photo-thumb` (Product/PickerProduct),
   - `payment-form` (dict `View`, `Order`, `Hidden`), `order-heading` y `order-tabs` (View cuyo `.Data` incrusta `*OrderContext`),
-  - `article-picker` (*EditorData), `pending` (dict `View`, `P` *PendingData).
+  - `article-picker` (*EditorData: todos los artículos agrupados por categoría, sin paginar), `order-danger` (View; Cancelar recepción al pie de Pedidos del equipo), `pending` (dict `View`, `P` *PendingData).
 - Los nombres de `define` son globales entre parciales: prefijar los nuevos con el dominio (`catalog-…`, `rounds-…`). Cada dominio usa su propio archivo `partials/<dominio>.html`.
-- Funciones: `money`, `datetime`, `now`, `add`, `sub`, `mul`, `int`, `deref`, `dict`.
+- Funciones: `money`, `amount` (número con separador, sin «G.»), `datetime`, `now`, `add`, `sub`, `mul`, `int`, `deref`, `dict`, `abs`, `plural`, `json`.
+- Orden alfabético en español: `ORDER BY sort_key(columna)` (sin acentos ni mayúsculas).
 - Clases CSS: semánticas, definidas en `web/tailwind.css` (mundo visual «Comanda»). Para recompilar: `tools/tailwindcss -i web/tailwind.css -o web/static/app.css --minify`.
 - htmx (2.0.x), según su documentación:
   - `hx-boost` en `<body>`: los enlaces que abren otra pantalla reemplazan el `<body>` y suben al principio (es lo esperable).

@@ -2,7 +2,7 @@
 {{define "csrf"}}<input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
 
 {{/* Enlaces de paginación. Recibe un Pager. */}}
-{{define "pagination"}}{{if .Total}}<nav class="pagination" aria-label="Paginación" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none"><span>{{.Total}} {{plural .Total "resultado" "resultados"}} · Página {{.Number}} de {{.Pages}}</span><div>{{if .PrevURL}}<a class="button secondary compact" href="{{.PrevURL}}">Anterior</a>{{end}}{{if .NextURL}}<a class="button secondary compact" href="{{.NextURL}}">Siguiente</a>{{end}}</div></nav>{{end}}{{end}}
+{{define "pagination"}}{{if gt .Pages 1}}<nav class="pagination" aria-label="Paginación" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none"><span>{{.Total}} {{plural .Total "resultado" "resultados"}} · Página {{.Number}} de {{.Pages}}</span><div>{{if .PrevURL}}<a class="button secondary compact" href="{{.PrevURL}}">Anterior</a>{{end}}{{if .NextURL}}<a class="button secondary compact" href="{{.NextURL}}">Siguiente</a>{{end}}</div></nav>{{end}}{{end}}
 
 {{/* Buscador GET con resultados en vivo. Recibe un Search. Reemplaza <main> con la respuesta. */}}
 {{define "search"}}<form method="get" action="{{.Action}}" class="inline-form list-filter" data-search hx-sync="this:replace"

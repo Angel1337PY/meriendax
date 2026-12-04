@@ -131,6 +131,8 @@
   .slip-actions details { width: 100%; margin-top: .25rem; }
   .slip.is-cancelled { background: #f7f5f0; }
   .slip.is-cancelled h3, .slip.is-cancelled .slip-lines { color: var(--color-ink-muted); }
+  .slip.is-cancelled .slip-lines span:not(.qty) { text-decoration: line-through; text-decoration-color: rgb(0 0 0 / .35); }
+  .stamps { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
   .pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(18.5rem, 1fr)); gap: 1.75rem 1.25rem; margin: 1.5rem 0 .5rem; }
 
   /* ---------- Sellos de estado (firma del mundo) ---------- */
@@ -243,15 +245,16 @@
   .sheet { position: relative; border-top: 0; border-radius: 0 0 8px 8px; padding-top: 2rem; }
   .sheet::before { content: ""; position: absolute; left: -1px; right: -1px; top: -8px; height: 16px; background: radial-gradient(circle at 9px 0, transparent 6px, var(--color-sheet) 6.5px) 0 8px / 18px 8px repeat-x, linear-gradient(var(--color-rule), var(--color-rule)) 0 8px / 100% 1px no-repeat; }
   .sheet .slip-number { top: 1.125rem; right: 1.5rem; font-size: 1.25rem; }
-  .active-order { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 2rem; align-items: center; margin-top: .5rem; }
+  .active-order { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-top: .5rem; }
   .active-order .sheet-title { padding-right: 6rem; }
-  .active-order h2 { font-size: 2rem; }
+  .active-order h2 { font-size: 2rem; overflow-wrap: anywhere; }
   .history-link { margin: 0 0 1.5rem; font-weight: 600; }
   .active-order p { margin: 0; }
-  .active-order > :not(.toolbar, .slip-number) { grid-column: 1; }
-  .active-order .toolbar { grid-column: 2; grid-row: 1 / span 4; align-self: end; }
-  .active-order > .home-status { grid-column: 1 / -1; grid-row: 5; }
-  @media (max-width: 699px) { .active-order { grid-template-columns: minmax(0, 1fr); } .active-order .toolbar { grid-column: 1; grid-row: auto; margin-top: 1rem; } .active-order .toolbar .button { flex: 1; } .active-order > .home-status { grid-row: auto; } }
+  .active-order .toolbar { margin-top: .75rem; }
+  .home-mine { max-width: 30rem; margin-top: .5rem; }
+  .home-mine .slip-lines { margin: 0; }
+  .home-status-link { align-self: flex-end; margin-left: auto; font-weight: 600; }
+  @media (max-width: 699px) { .active-order .toolbar .button { flex: 1; } }
   .action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
   .action-card { display: flex; flex-direction: column; align-items: flex-start; }
   .action-card p { flex: 1; }
@@ -261,6 +264,16 @@
   .history small { display: block; color: var(--color-ink-muted); margin-top: .125rem; }
   .personal-debts .section-title { align-items: flex-start; }
   .personal-debts td small { display: block; }
+  .personal-debts { container: debts / inline-size; }
+  .section-nav.overflows:not(.at-end) { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+  @container debts (max-width: 760px) {
+    .personal-debts table, .personal-debts tbody { display: block; }
+    .personal-debts thead { display: none; }
+    .personal-debts tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--color-rule-soft); }
+    .personal-debts td { display: block; padding: 0; border: 0; text-align: left; }
+    .personal-debts td:nth-child(-n+2) { grid-column: 1 / -1; }
+    .personal-debts td.amount::before { content: attr(data-label); display: block; font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-ink-muted); font-family: var(--font-sans); font-weight: 400; }
+  }
   .debt-total { font-family: var(--font-numbers); font-size: 2rem; font-weight: 700; color: var(--color-carbon); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
   /* ---------- Elección de artículos ---------- */
@@ -276,15 +289,22 @@
   .order-lines:empty { display: none; }
   .editor-save output { font-family: var(--font-numbers); font-size: 1.75rem; font-weight: 700; color: var(--color-ballpoint); font-variant-numeric: tabular-nums; margin-left: .25rem; }
   @media (max-width: 699px) {
-    .editor-save .toolbar { width: 100%; }
-    .editor-save .toolbar button { flex: 1; }
+    .editor-save { gap: .5rem .75rem; padding-top: .625rem; flex-wrap: nowrap; }
+    .editor-save .order-draft { flex: 1 1 auto; }
+    .editor-save .order-lines { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; max-height: none; mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
+    .editor-save output { font-size: 1.375rem; }
+    .editor-save > button { flex: none; padding-inline: 1rem; }
   }
 
   /* ---------- Entrega ---------- */
   .delivery-checklist { scroll-margin-top: 1.5rem; }
   .delivery-progress { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; background: var(--color-paper); padding: 1rem; border-radius: 6px; margin: 1rem 0; }
   .delivery-progress strong { font-family: var(--font-numbers); font-size: 1.25rem; letter-spacing: .02em; }
-  .delivery-progress progress { width: 100%; height: .625rem; accent-color: var(--color-stamp-green); }
+  .delivery-progress progress { order: 3; width: 100%; height: .625rem; appearance: none; border: 1px solid var(--color-rule); border-radius: 999px; background: var(--color-sheet); overflow: hidden; }
+  .delivery-progress progress::-webkit-progress-bar { background: var(--color-sheet); }
+  .delivery-progress progress::-webkit-progress-value { background: var(--color-stamp-green); }
+  .delivery-progress progress::-moz-progress-bar { background: var(--color-stamp-green); }
+  .delivery-progress form { margin-left: auto; }
   .delivery-line-form { min-width: 16rem; }
   .delivery-line-form label { max-width: 11rem; margin-bottom: .5rem; }
 
@@ -342,13 +362,6 @@
     .date { display: none; }
     .pad { grid-template-columns: minmax(0, 1fr); }
     .section-nav { flex-wrap: nowrap; overflow-x: auto; gap: 0; }
-    .section-nav.overflows:not(.at-end) { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
-    .personal-debts table, .personal-debts tbody { display: block; }
-    .personal-debts thead { display: none; }
-    .personal-debts tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--color-rule-soft); }
-    .personal-debts td { display: block; padding: 0; border: 0; text-align: left; }
-    .personal-debts td:nth-child(-n+2) { grid-column: 1 / -1; }
-    .personal-debts td.amount::before { content: attr(data-label); display: block; font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-ink-muted); font-family: var(--font-sans); font-weight: 400; }
     .section-nav a { flex: 1 0 auto; max-width: 9rem; text-align: center; white-space: normal; line-height: 1.2; padding: .5rem .5rem; font-size: .8125rem; display: flex; align-items: center; justify-content: center; border-radius: 6px 6px 0 0; }
   }
 
@@ -502,7 +515,13 @@
   /* ---------- Edición de artículo ---------- */
   .product-editor { max-width: 46rem; padding-top: 3rem; }
   .product-form { display: grid; grid-template-columns: minmax(0, 1fr) 12rem; gap: 0 1rem; }
-  .product-form .field-desc, .product-form .product-photo-field, .product-form .form-foot { grid-column: 1 / -1; }
+  .product-form .field-desc, .product-form .field-category, .product-form .product-photo-field, .product-form .form-foot { grid-column: 1 / -1; }
+  .product-form .field-category input { max-width: 24rem; }
+  .product-form .field-price input { font-variant-numeric: tabular-nums; }
+  .file-field { position: relative; }
+  .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .file-pick { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: .375rem; cursor: pointer; }
+  .file-field:focus-within .file-pick .button { outline: 2px solid var(--color-ballpoint); outline-offset: 2px; }
   .product-photo-field { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: .25rem 0 1.25rem; padding: 1rem; border: 1px dashed #c9c1ae; border-radius: 8px; background: #fbf9f3; }
   .product-photo-field .file-field { flex: 1; min-width: 14rem; margin: 0; }
   .product-photo-field small { display: block; font-weight: 400; margin-top: .375rem; }
@@ -545,6 +564,16 @@
   @container checks (max-width: 720px) { .check-row { grid-template-columns: minmax(0, 1fr) auto; } .check-form { grid-column: 1 / -1; flex-wrap: wrap; } }
 
   /* ---------- Menú en tarjetas (elegir artículos) ---------- */
+  .menu-repeat { display: flex; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; margin: 0 0 1.25rem; }
+  .menu-repeat[hidden] { display: none; }
+  .menu-repeat .muted { font-size: .875rem; }
+  .menu-sections { position: sticky; top: var(--rail-h, 0px); z-index: 3; display: flex; gap: .375rem; overflow-x: auto; scrollbar-width: none; margin: 0 -.25rem 1rem; padding: .5rem .25rem; background: var(--color-sheet); border-bottom: 1px solid var(--color-rule-soft); }
+  .menu-sections::-webkit-scrollbar { display: none; }
+  .menu-sections a { flex: none; padding: .375rem .75rem; border: 1px solid var(--color-rule); border-radius: 999px; color: var(--color-ink); text-decoration: none; font-weight: 600; font-size: .875rem; white-space: nowrap; }
+  .menu-sections a:hover { border-color: var(--color-ink); }
+  .menu-section { scroll-margin-top: calc(var(--rail-h, 0px) + 3.5rem); }
+  .menu-section-title { display: flex; align-items: baseline; gap: .75rem; font-family: var(--font-numbers); font-size: 1.375rem; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .75rem; }
+  .menu-section-title::after { content: ""; flex: 1; border-bottom: 1px dashed var(--color-rule); transform: translateY(-.3em); }
   .menu-grid { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 1rem; align-items: start; }
   .menu-card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--color-rule); border-radius: 8px; overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease; }
   .menu-card.has-qty { border-color: var(--color-ballpoint); box-shadow: 0 0 0 2px #c9cffa; }

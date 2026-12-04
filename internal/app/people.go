@@ -73,7 +73,7 @@ func (s *Server) peoplePicker(w http.ResponseWriter, r *http.Request) error {
 		args = append(args, data.Search.Q)
 	}
 	var err error
-	if data.Pager, err = s.Paginate(r, &data.People, q+" ORDER BY name,id", args, 60, "p"); err != nil {
+	if data.Pager, err = s.Paginate(r, &data.People, q+" ORDER BY sort_key(name),id", args, 60, "p"); err != nil {
 		return err
 	}
 	if data.Active, err = s.activeRound(r); err != nil {

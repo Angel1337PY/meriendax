@@ -40,6 +40,8 @@ function renderOrder(form) {
       hidden.append(field);
     }
   }
+  const repeat = form.querySelector('.menu-repeat');
+  if (repeat) repeat.hidden = Object.keys(draft).length > 0;
   form.querySelectorAll('[data-product-id]').forEach(card => {
     const input = card.querySelector('[data-price]');
     card.classList.toggle('has-qty', Boolean(input && Number(input.value) > 0));
@@ -155,6 +157,21 @@ document.addEventListener('click', event => {
   }
 });
 
+// Repetir el último pedido: carga sus cantidades como cambios sin guardar.
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-repeat]');
+  if (!button) return;
+  const form = button.form;
+  const draft = readDraft(form);
+  for (const line of JSON.parse(button.dataset.repeat)) {
+    draft[String(line.id)] = { qty: line.qty, orig: 0, price: line.price, name: line.name };
+  }
+  writeDraft(form, draft);
+  renderOrder(form);
+  unsavedOrder = true;
+  form.querySelector('.editor-save')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+
 // Confirmación de acciones con consecuencias: un diálogo propio con el impacto y la acción nombrada.
 document.addEventListener('click', event => {
   const button = event.target.closest('button[data-confirm]');
@@ -177,11 +194,22 @@ document.addEventListener('click', event => {
 
 document.addEventListener('change', event => {
   if (event.target.matches('select[name="payment_mode"]')) syncPaymentFields(event.target.form);
+  if (event.target.matches('.file-input')) {
+    const name = event.target.files[0]?.name;
+    const label = event.target.closest('.file-field')?.querySelector('[data-file-name]');
+    if (label && name) label.textContent = name;
+  }
 });
 document.addEventListener('input', event => {
   if (event.target.matches('form.order-form [data-price]')) rememberQuantity(event.target);
   if (event.target.matches('form.order-form textarea')) { event.target.form.dataset.notesChanged = '1'; unsavedOrder = true; }
   if (event.target.closest('form.payment-form')) syncPaymentFields(event.target.form);
+});
+// Importes con separador de miles al salir del campo (4000 → 4.000).
+document.addEventListener('focusout', event => {
+  if (!event.target.matches('input[data-amount]')) return;
+  const digits = event.target.value.replace(/\D/g, '');
+  if (digits) event.target.value = Number(digits).toLocaleString('es-PY');
 });
 document.addEventListener('submit', event => {
   if (event.target.matches('form.order-form')) { writeDraft(event.target, {}); unsavedOrder = false; }

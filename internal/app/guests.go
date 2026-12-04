@@ -197,7 +197,7 @@ func (s *Server) guestReviewPage(w http.ResponseWriter, r *http.Request) error {
 		q += " AND search_contains(name,?)=1"
 		args = append(args, d.Search.Q)
 	}
-	if d.Pager, err = s.Paginate(r, &d.People, q+" ORDER BY name,id", args, 15, "p"); err != nil {
+	if d.Pager, err = s.Paginate(r, &d.People, q+" ORDER BY sort_key(name),id", args, 15, "p"); err != nil {
 		return err
 	}
 	err = s.DB.SelectContext(ctx, &d.History, `SELECT h.created_at,u.name reviewer,COALESCE(n.name,'') assigned_name FROM guest_link_reviews h

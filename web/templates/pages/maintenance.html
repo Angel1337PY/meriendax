@@ -1,4 +1,4 @@
-{{define "content"}}{{$v := .}}{{$d := .Data}}<div class="page-heading"><h1>Locales y artículos</h1>{{if $d.Venue}}<a class="button primary" href="/catalogo/articulos/nuevo?venue={{$d.VenueID}}">Agregar artículo</a>{{end}}</div>
+{{define "content"}}{{$v := .}}{{$d := .Data}}<div class="page-heading"><h1>Catálogo</h1>{{if $d.Venue}}<a class="button primary" href="/catalogo/articulos/nuevo?venue={{$d.VenueID}}">Agregar artículo</a>{{end}}</div>
 <nav class="segmented venue-tabs" aria-label="Locales">{{range $d.Venues}}<a href="/catalogo?venue={{.ID}}" {{if eq .ID $d.VenueID}}aria-current="page"{{end}}>{{.Name}}{{if not .Active}} (inactivo){{end}}</a>{{end}}</nav>
 {{if $d.Venue}}<section class="card catalog">
 <div class="list-toolbar"><h2>{{$d.Venue.Name}} <span class="muted count">{{$d.Pager.Total}} {{plural $d.Pager.Total "artículo" "artículos"}}</span></h2>

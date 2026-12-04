@@ -32,7 +32,7 @@ func roundsOK(c *client, path string, form url.Values) response {
 	if res.Code != http.StatusSeeOther {
 		c.a.t.Fatalf("POST %s: %d", path, res.Code)
 	}
-	if page := c.get(res.Location); !strings.Contains(page.Body, "Cambios guardados.") && !strings.Contains(page.Body, "Pago registrado.") {
+	if page := c.get(res.Location); !strings.Contains(page.Body, "Cambios guardados.") && !strings.Contains(page.Body, " registrado: G. ") && !strings.Contains(page.Body, " registrada: G. ") {
 		c.a.t.Fatalf("POST %s no guardó: %s", path, roundsAlert(page.Body))
 	}
 	return res
@@ -98,7 +98,7 @@ func TestRoundsLifecycle(t *testing.T) {
 
 	a.S.DB.Exec("UPDATE rounds SET created_at='2026-11-19 15:54:12' WHERE id=1")
 	home := admin.get("/").Body
-	roundsExpect(t, strings.Contains(home, "Historial de pedidos") && strings.Contains(home, "N.º 001") && strings.Contains(home, "19/11/2026 15:54"), "inicio con recepción activa y fecha")
+	roundsExpect(t, strings.Contains(home, "Recepciones anteriores") && strings.Contains(home, "N.º 001") && strings.Contains(home, "19/11/2026 15:54"), "inicio con recepción activa y fecha")
 	roundsExpect(t, strings.Contains(person.get("/").Body, "Elegir mi merienda"), "inicio de la persona con la recepción activa")
 	roundsExpect(t, person.get("/recepciones/nueva").Code == http.StatusForbidden, "una persona no organiza recepciones")
 	roundsExpect(t, strings.Contains(admin.get("/recepciones/nueva").Body, "Ver pedido activo"), "organizar indica la recepción activa")
@@ -169,7 +169,7 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "cancelled", "el administrador cancela una recepción cerrada")
 
 	hist := admin.get("/historial?status=cancelled").Body
-	roundsExpect(t, strings.Contains(hist, "N.º 001") && strings.Contains(hist, "N.º 002") && strings.Contains(hist, "Cancelado"), "historial filtra por estado")
+	roundsExpect(t, strings.Contains(hist, "N.º 001") && strings.Contains(hist, "N.º 002") && strings.Contains(hist, "Cancelada"), "historial filtra por estado")
 	roundsExpect(t, !strings.Contains(admin.get("/historial?status=open").Body, "N.º 001"), "historial excluye otros estados")
 	roundsExpect(t, strings.Contains(admin.get("/historial?q=otro").Body, "N.º 002") && !strings.Contains(admin.get("/historial?q=otro").Body, "N.º 001"), "historial busca por organizador")
 }
@@ -360,34 +360,35 @@ func TestRoundsPagination(t *testing.T) {
 		return out
 	}
 	path := "/recepciones/" + itoa(roundID) + "/personas/2"
-	first, second := participant.get(path).Body, participant.get(path+"?p=2").Body
-	firstIDs, secondIDs := ids(first, `data-product-id="(\d+)"`), ids(second, `data-product-id="(\d+)"`)
-	roundsExpect(t, len(firstIDs) == 15 && len(secondIDs) == 15, "15 artículos por página")
-	roundsExpect(t, !strings.Contains(first, `data-product-id="`+secondIDs[0]+`"`), "las páginas no se repiten")
+	first := participant.get(path).Body
+	all := ids(first, `data-product-id="(\d+)"`)
+	roundsExpect(t, len(all) == len(products), "el selector muestra todos los artículos, sin páginas")
+	roundsExpect(t, strings.Contains(first, `class="menu-sections"`) && strings.Contains(first, `<h2 class="menu-section-title">Açaí</h2>`), "agrupa por categoría")
+	roundsExpect(t, strings.Index(first, ">Açaí</a>") < strings.Index(first, ">Sundae</a>"), "categorías en orden alfabético español")
 	acai := participant.get(path + "?q=ACAI").Body
 	roundsExpect(t, strings.Join(ids(acai, `data-product-id="(\d+)"`), ",") == strings.Join(ids(participant.get(path+"?q="+url.QueryEscape("açaí")).Body, `data-product-id="(\d+)"`), ","), "búsqueda sin tildes ni mayúsculas")
-	roundsExpect(t, strings.Contains(acai, "25 resultados"), "la búsqueda se aplica antes de paginar")
+	roundsExpect(t, len(ids(acai, `data-product-id="(\d+)"`)) == 25, "la búsqueda filtra los artículos")
 	roundsExpect(t, len(ids(participant.get(path+"?q="+url.QueryEscape("%' OR 1=1 --")).Body, `data-product-id="(\d+)"`)) == 0, "búsqueda literal")
 
-	participant.get(path + "?q=ACAI&p=2")
-	form := roundsQty(firstIDs[0], "2")
+	participant.get(path + "?q=ACAI")
+	form := roundsQty(all[0], "2")
 	form.Set("quantity_scope", "page")
 	form.Set("save_destination", "edit")
 	res2 := roundsOK(participant, path, form)
-	roundsExpect(t, res2.Location == path+"?q=ACAI&p=2", "guardar cantidades vuelve a la misma búsqueda y página: "+res2.Location)
-	form = roundsQty(secondIDs[0], "3")
+	roundsExpect(t, res2.Location == path+"?q=ACAI", "guardar cantidades vuelve a la misma búsqueda: "+res2.Location)
+	form = roundsQty(all[len(all)-1], "3")
 	form.Set("quantity_scope", "page")
 	form.Set("save_destination", "order")
 	res2 = roundsOK(participant, path, form)
 	roundsExpect(t, res2.Location == "/recepciones/"+itoa(roundID), "guardar y volver lleva al pedido")
 	own := a.roundsInt("SELECT id FROM orders WHERE round_id=? AND user_id=2", roundID)
-	roundsExpect(t, a.roundsInt("SELECT COUNT(*) FROM order_items WHERE order_id=?", own) == 2, "otra página conserva la selección anterior")
+	roundsExpect(t, a.roundsInt("SELECT COUNT(*) FROM order_items WHERE order_id=?", own) == 2, "otra búsqueda conserva la selección anterior")
 	total := a.roundsInt("SELECT SUM(quantity*unit_price) FROM order_items WHERE order_id=?", own)
-	roundsExpect(t, strings.Contains(participant.get(path).Body, `<output id="order-total">`+Money(total)+`</output>`), "el total incluye todas las páginas")
-	form = roundsQty(firstIDs[0], "0")
+	roundsExpect(t, strings.Contains(participant.get(path).Body, `<output id="order-total">`+Money(total)+`</output>`), "el total incluye todo el pedido")
+	form = roundsQty(all[0], "0")
 	form.Set("quantity_scope", "page")
 	roundsOK(participant, path, form)
-	roundsExpect(t, a.roundsInt("SELECT COUNT(*) FROM order_items WHERE order_id=?", own) == 1, "quitar un artículo no borra el de otra página")
+	roundsExpect(t, a.roundsInt("SELECT COUNT(*) FROM order_items WHERE order_id=?", own) == 1, "quitar un artículo no borra los demás")
 	form = roundsQty("1", "5")
 	form.Set("quantity_scope", "page")
 	roundsExpect(t, strings.Contains(roundsMsg(participant, path, path, form), "Artículo inválido"), "valida que el artículo sea del local")
@@ -412,7 +413,24 @@ func TestRoundsPaymentReceivedAndUndo(t *testing.T) {
 	roundsOK(admin, "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"add"}, "received": {"2000"}})
 	roundsExpect(t, a.roundsInt("SELECT paid_amount FROM orders WHERE id=1") == 5000, "Recibí ahora suma a lo cobrado")
 	page := admin.follow(admin.post("/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"paid"}}))
-	roundsExpect(t, strings.Contains(page.Body, "Pago registrado.") && strings.Contains(page.Body, `name="undo" value="1"`) && strings.Contains(page.Body, `name="paid_amount" value="5000"`), "ofrece deshacer el pago")
+	roundsExpect(t, strings.Contains(page.Body, " registrado: G. ") && strings.Contains(page.Body, `name="undo" value="1"`) && strings.Contains(page.Body, `name="paid_amount" value="5000"`), "ofrece deshacer el pago")
 	page = admin.follow(admin.post("/recepciones/1/pedidos/1/pago", url.Values{"undo": {"1"}, "payment_mode": {"amount"}, "paid_amount": {"5000"}}))
-	roundsExpect(t, strings.Contains(page.Body, "Pago deshecho.") && a.roundsInt("SELECT paid_amount FROM orders WHERE id=1") == 5000, "deshacer restituye lo cobrado")
+	roundsExpect(t, strings.Contains(page.Body, " deshecho.") && a.roundsInt("SELECT paid_amount FROM orders WHERE id=1") == 5000, "deshacer restituye lo cobrado")
+}
+
+func TestRoundsRepeatLastOrder(t *testing.T) {
+	a := newTestApp(t)
+	person := a.login("Persona prueba", false)
+	uid := a.roundsInt("SELECT id FROM users WHERE name='Persona prueba'")
+	a.S.DB.MustExec("INSERT INTO rounds(id,collector_id,venue_id,venue_name,status,created_at) VALUES(1,?,1,'Local','closed','2026-11-01 10:00:00')", uid)
+	a.S.DB.MustExec("INSERT INTO orders(id,round_id,user_id) VALUES(1,1,?)", uid)
+	a.S.DB.MustExec("INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES(1,1,'Empanada de jamón',4000,2)")
+	a.S.DB.MustExec("INSERT INTO rounds(id,collector_id,venue_id,venue_name,status) VALUES(2,?,1,'Local','open')", uid)
+	price := a.roundsInt("SELECT unit_price FROM products WHERE id=1")
+	page := person.get("/recepciones/2/personas/" + itoa(uid)).Body
+	roundsExpect(t, strings.Contains(page, "Repetir mi último pedido · "+Money(2*price)) && strings.Contains(page, "2 × Empanada de jamón"), "ofrece repetir el último pedido con precios actuales")
+	a.S.DB.MustExec("INSERT INTO orders(id,round_id,user_id) VALUES(2,2,?)", uid)
+	a.S.DB.MustExec("INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES(2,2,'Empanada de carne',5000,1)")
+	roundsExpect(t, !strings.Contains(person.get("/recepciones/2/personas/"+itoa(uid)).Body, "Repetir mi último pedido"), "no lo ofrece si ya hay pedido")
+	roundsExpect(t, strings.Contains(person.get("/").Body, "Cambiar mi pedido · G. 5.000"), "inicio muestra mi pedido y su total")
 }

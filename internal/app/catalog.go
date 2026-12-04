@@ -31,7 +31,7 @@ type catalogProduct struct {
 	WasUsed bool `db:"was_used"`
 }
 
-const catalogProductColumns = `p.id,p.venue_id,p.name,p.description,p.unit_price,p.active,
+const catalogProductColumns = `p.id,p.venue_id,p.name,p.description,p.category,p.unit_price,p.active,
 	EXISTS(SELECT 1 FROM product_photos f WHERE f.product_id=p.id) has_photo`
 
 func catalogURL(venueID int64) string {
@@ -82,7 +82,7 @@ func (s *Server) catalogPage(w http.ResponseWriter, r *http.Request) error {
 		args = append(args, data.Search.Q)
 	}
 	var err error
-	if data.Pager, err = s.Paginate(r, &data.Products, q+" ORDER BY p.name,p.id", args, 15, "p"); err != nil {
+	if data.Pager, err = s.Paginate(r, &data.Products, q+" ORDER BY sort_key(p.name),p.id", args, 15, "p"); err != nil {
 		return err
 	}
 	return s.Render(w, r, "maintenance", "Catálogo", "maintenance", data)
@@ -116,11 +116,16 @@ func (s *Server) productPage(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
+	var categories []string
+	if err := s.DB.SelectContext(ctx, &categories, "SELECT DISTINCT category FROM products WHERE venue_id=? AND category<>'' ORDER BY sort_key(category)", venue.ID); err != nil {
+		return err
+	}
 	return s.Render(w, r, "product", "Artículo", "maintenance", struct {
-		Product Product
-		Venue   Venue
-		WasUsed bool
-	}{product, venue, used})
+		Product    Product
+		Venue      Venue
+		WasUsed    bool
+		Categories []string
+	}{product, venue, used, categories})
 }
 
 func (s *Server) saveVenue(w http.ResponseWriter, r *http.Request) error {
@@ -192,18 +197,22 @@ func (s *Server) saveProduct(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		price, err := FormInt(r, "unit_price", 0, 1000000)
+		category, err := FormText(r, "category", 60, false)
+		if err != nil {
+			return err
+		}
+		price, err := FormAmount(r, "unit_price", 0, 1000000)
 		if err != nil {
 			return err
 		}
 		if id != 0 {
-			if _, err := tx.ExecContext(ctx, "UPDATE products SET name=?,description=?,unit_price=?,active=? WHERE id=? AND venue_id=?",
-				name, description, price, active, id, venueID); err != nil {
+			if _, err := tx.ExecContext(ctx, "UPDATE products SET name=?,description=?,category=?,unit_price=?,active=? WHERE id=? AND venue_id=?",
+				name, description, category, price, active, id, venueID); err != nil {
 				return err
 			}
 		} else {
-			res, err := tx.ExecContext(ctx, "INSERT INTO products(name,description,unit_price,active,venue_id) VALUES (?,?,?,?,?)",
-				name, description, price, active, venueID)
+			res, err := tx.ExecContext(ctx, "INSERT INTO products(name,description,category,unit_price,active,venue_id) VALUES (?,?,?,?,?,?)",
+				name, description, category, price, active, venueID)
 			if err != nil {
 				return err
 			}

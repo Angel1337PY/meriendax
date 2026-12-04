@@ -6,6 +6,6 @@
 </div>
 <div id="results">{{if $d.Round}}<p class="filter-note">Solo la recepción N.º {{printf "%03d" $d.Round}} · <a href="{{$d.AllURL}}">{{if .User.IsAdmin}}Ver todos los pedidos{{else}}Ver todos mis pedidos organizados{{end}}</a></p>{{end}}
 {{if not $d.Orders}}<section class="card empty"><h2>{{if $d.ShowAll}}Sin pedidos para mostrar{{else}}No hay saldos pendientes{{end}}</h2></section>{{else}}
-{{range $d.Groups}}<section class="card ledger"><header class="ledger-head"><div><a class="ledger-title" href="/recepciones/{{.RoundID}}"><span class="round-number">N.º {{printf "%03d" .RoundID}}</span> {{.VenueName}}</a><span class="muted">{{datetime .OrderedAt}}</span></div><span class="badge {{.RoundStatus}}">{{if eq .RoundStatus "closed"}}Cerrado{{else if eq .RoundStatus "cancelled"}}Cancelado{{else}}Abierto{{end}}</span></header>
+{{range $d.Groups}}<section class="card ledger"><header class="ledger-head"><div><a class="ledger-title" href="/recepciones/{{.RoundID}}"><span class="round-number">N.º {{printf "%03d" .RoundID}}</span> {{.VenueName}}</a><span class="muted">{{datetime .OrderedAt}}</span></div><span class="badge {{.RoundStatus}}">{{if eq .RoundStatus "closed"}}Cerrada{{else if eq .RoundStatus "cancelled"}}Cancelada{{else}}Abierta{{end}}</span></header>
 <ul class="ledger-rows">{{range .Orders}}{{template "ops-collection-row" (dict "View" $v "Order" . "Items" (index $d.Items .ID) "Hidden" $d.Hidden)}}{{end}}</ul></section>{{end}}{{end}}
 {{template "pagination" $d.Pager}}</div>{{end}}

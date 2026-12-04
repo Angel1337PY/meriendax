@@ -98,7 +98,7 @@ func TestCatalogVenuesAndProducts(t *testing.T) {
 	a := newTestApp(t)
 	c := a.login("ANGEL", true)
 	page := c.get("/catalogo")
-	if page.Code != 200 || !strings.Contains(page.Body, "Locales y artículos") || !strings.Contains(page.Body, "Coco Loli") {
+	if page.Code != 200 || !strings.Contains(page.Body, "<h1>Catálogo</h1>") || !strings.Contains(page.Body, "Coco Loli") {
 		t.Fatalf("catálogo: %d", page.Code)
 	}
 	if c.get("/catalogo?venue=999").Code != http.StatusNotFound {

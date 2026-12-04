@@ -59,12 +59,31 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 	data := struct {
 		Active      *Round
 		Pending     *PendingData
-		Manages     bool          // administra o recepciona la recepción activa
-		Orders      int64         // pedidos vigentes de la recepción activa
-		Round       BillingTotals // importes de la recepción activa
-		Collections *BillingTotals
+		Manages     bool           // administra o recepciona la recepción activa
+		Orders      int64          // pedidos vigentes de la recepción activa
+		Round       BillingTotals  // importes de la recepción activa
+		Collections *BillingTotals // saldos de otras recepciones
+		Mine        []OrderItem    // mi pedido en la recepción activa
+		MineTotal   int64
 	}{Active: active, Pending: pending}
 	u := CurrentUser(r)
+	if active != nil {
+		var mineID int64
+		err := s.DB.GetContext(r.Context(), &mineID, "SELECT id FROM orders WHERE round_id=? AND user_id=? AND status='active'", active.ID, u.ID)
+		if err != nil && !db.IsNoRows(err) {
+			return err
+		}
+		if mineID != 0 {
+			items, err := s.LoadItems(r.Context(), []int64{mineID})
+			if err != nil {
+				return err
+			}
+			data.Mine = items[mineID]
+			for _, it := range data.Mine {
+				data.MineTotal += it.Quantity * it.UnitPrice
+			}
+		}
+	}
 	if active != nil && CanEditTeamOrders(u, active) {
 		data.Manages = true
 		if err := s.DB.GetContext(r.Context(), &data.Orders, "SELECT COUNT(*) FROM orders WHERE round_id=? AND status='active'", active.ID); err != nil {
@@ -82,6 +101,12 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 		t, err := s.LoadBillingTotals(r.Context(), scope, u.ID, 0)
 		if err != nil {
 			return err
+		}
+		if data.Manages {
+			// La recepción activa ya muestra sus importes.
+			t.Pending -= data.Round.Pending
+			t.Refund -= data.Round.Refund
+			t.Open -= data.Round.Open
 		}
 		if t.Pending > 0 || t.Refund > 0 {
 			data.Collections = &t
@@ -157,11 +182,14 @@ func (o teamOrderRow) Cancelled() bool { return o.Status == "cancelled" }
 
 // Balance: total menos lo pagado, positivo se cobra y negativo se devuelve.
 // Un pedido cancelado, o de una recepción cancelada, no suma total (como BillingQuery).
-func (o teamOrderRow) Balance() int64 {
+func (o teamOrderRow) Balance() int64 { return o.EffectiveTotal() - o.PaidAmount }
+
+// EffectiveTotal es el total que se cobra: 0 si el pedido o la recepción están cancelados.
+func (o teamOrderRow) EffectiveTotal() int64 {
 	if o.Cancelled() || o.RoundCancelled {
-		return -o.PaidAmount
+		return 0
 	}
-	return o.Total - o.PaidAmount
+	return o.Total
 }
 
 // EditUserID es la cuenta del pedido, o 0 si es de un invitado sin vincular.
@@ -183,11 +211,13 @@ func (o teamOrderRow) BadgeLabel() string {
 
 type orderPageData struct {
 	*OrderContext
-	Search Search
-	Orders []teamOrderRow
-	Items  map[int64][]OrderItem
-	Pager  Pager
-	Totals BillingTotals
+	Search    Search
+	Orders    []teamOrderRow
+	Items     map[int64][]OrderItem
+	Pager     Pager
+	Totals    BillingTotals
+	Active    int64 // pedidos vigentes de la recepción
+	Cancelled int64 // pedidos cancelados de la recepción
 }
 
 func (s *Server) orderPage(w http.ResponseWriter, r *http.Request) error {
@@ -203,7 +233,7 @@ func (s *Server) orderPage(w http.ResponseWriter, r *http.Request) error {
 		q += " HAVING search_contains(COALESCE(u.name,o.guest_name),?)=1"
 		args = append(args, d.Search.Q)
 	}
-	if d.Pager, err = s.Paginate(r, &d.Orders, q+" ORDER BY name,o.id", args, 15, "p"); err != nil {
+	if d.Pager, err = s.Paginate(r, &d.Orders, q+" ORDER BY sort_key(name),o.id", args, 15, "p"); err != nil {
 		return err
 	}
 	ids := make([]int64, len(d.Orders))
@@ -219,7 +249,10 @@ func (s *Server) orderPage(w http.ResponseWriter, r *http.Request) error {
 	if d.Totals, err = s.LoadBillingTotals(r.Context(), "all", 0, ctx.Round.ID); err != nil {
 		return err
 	}
-	return s.Render(w, r, "order", "Detalle del pedido", "order", d)
+	if err := s.DB.QueryRowContext(r.Context(), "SELECT COALESCE(SUM(status='active'),0),COALESCE(SUM(status='cancelled'),0) FROM orders WHERE round_id=?", ctx.Round.ID).Scan(&d.Active, &d.Cancelled); err != nil {
+		return err
+	}
+	return s.Render(w, r, "order", "Pedidos del equipo", "order", d)
 }
 
 // ---------- Editar el pedido de una persona ----------
@@ -279,6 +312,11 @@ func (s *Server) editPage(w http.ResponseWriter, r *http.Request) error {
 	}
 	if d.EditorData, err = s.LoadEditorData(r, round, orderID); err != nil {
 		return err
+	}
+	if len(d.EditorData.Saved) == 0 {
+		if d.EditorData.Repeat, err = s.LoadLastOrder(r.Context(), round, editID); err != nil {
+			return err
+		}
 	}
 	d.EditorData.Search.Label = "Buscar por nombre de artículo"
 	return s.Render(w, r, "edit", "Elegir mi merienda", "edit", d)

@@ -31,6 +31,9 @@ func SearchKey(value string) string {
 	}, value)
 }
 
+// SortKey ordena textos en español: sin acentos y en minúsculas ("Açaí" antes que "Alfajor").
+func SortKey(value string) string { return strings.ToLower(accentReplacer.Replace(value)) }
+
 // SearchContains indica si value contiene los fragmentos de query en orden.
 // "%" separa fragmentos; las comparaciones ignoran mayúsculas, acentos y espacios.
 func SearchContains(value, query string) bool {

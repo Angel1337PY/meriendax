@@ -84,8 +84,13 @@ type opsDeliveryLine struct{ DeliveryLine }
 // Pending son las unidades que faltan recibir.
 func (l opsDeliveryLine) Pending() int64 { return max(0, l.ExpectedQuantity-l.ReceivedQuantity) }
 
-// Shown es la cantidad recibida que se propone en el formulario.
-func (l opsDeliveryLine) Shown() int64 { return min(l.ExpectedQuantity, l.ReceivedQuantity) }
+// Shown es la cantidad que se propone en el formulario: lo pedido mientras falte recibir.
+func (l opsDeliveryLine) Shown() int64 {
+	if l.Pending() > 0 {
+		return l.ExpectedQuantity
+	}
+	return min(l.ExpectedQuantity, l.ReceivedQuantity)
+}
 
 type opsDeliveryData struct {
 	*OrderContext
@@ -123,7 +128,7 @@ func (s *Server) deliveryPage(w http.ResponseWriter, r *http.Request) error {
 		q += " WHERE search_contains(product_name,?)=1"
 		args = append(args, d.Search.Q)
 	}
-	if d.Pager, err = s.Paginate(r, &d.Lines, q+" ORDER BY product_name,product_id", args, 15, "p"); err != nil {
+	if d.Pager, err = s.Paginate(r, &d.Lines, q+" ORDER BY sort_key(product_name),product_id", args, 15, "p"); err != nil {
 		return err
 	}
 	return s.Render(w, r, "delivery", "Control de entrega", "delivery", d)
@@ -146,11 +151,33 @@ func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
 		if round.Status == "cancelled" {
 			return Fail("No se puede recibir una entrega cancelada.")
 		}
-		productID, err := FormInt(r, "product_id", 1, 1000000000)
+		lines, err := DeliverySummary(r.Context(), tx, round.ID)
 		if err != nil {
 			return err
 		}
-		lines, err := DeliverySummary(r.Context(), tx, round.ID)
+		if r.PostForm.Get("received_mode") == "everything" {
+			// Toda la entrega: cada artículo con lo pedido; si los pedidos cambiaron, se revisa antes.
+			expected, err := FormInt(r, "expected_total", 1, 1000000000)
+			if err != nil {
+				return err
+			}
+			var sum int64
+			for _, l := range lines {
+				sum += l.ExpectedQuantity
+			}
+			if sum != expected {
+				return Fail("Los pedidos cambiaron. Revisá las cantidades y volvé a marcar la entrega.")
+			}
+			for _, l := range lines {
+				if _, err := tx.ExecContext(r.Context(), `INSERT INTO delivery_received(round_id,product_id,quantity,received_by) VALUES(?,?,?,?)
+					ON CONFLICT(round_id,product_id) DO UPDATE SET quantity=excluded.quantity,received_by=excluded.received_by,updated_at=datetime('now','-3 hours')`,
+					round.ID, l.ProductID, l.ExpectedQuantity, u.ID); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		productID, err := FormInt(r, "product_id", 1, 1000000000)
 		if err != nil {
 			return err
 		}

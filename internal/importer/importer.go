@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -111,6 +112,10 @@ func Run(ctx context.Context, from, dataDir string) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Columnas propias de la versión Go: la base PHP no las tiene y se completan después de copiar.
+	for t, extra := range goOnlyColumns {
+		columns[t] = slices.DeleteFunc(columns[t], func(c string) bool { return slices.Contains(extra, c) })
+	}
 	if err := checkSourceSchema(ctx, conn, columns); err != nil {
 		return nil, err
 	}
@@ -149,6 +154,9 @@ func Run(ctx context.Context, from, dataDir string) (*Result, error) {
 			if err := copyTable(ctx, conn, tx, t, columns[t]); err != nil {
 				return fmt.Errorf("tabla %s: %w", t, err)
 			}
+		}
+		if _, err := tx.ExecContext(ctx, categoryFromDescription); err != nil {
+			return fmt.Errorf("no se pudieron completar las categorías: %w", err)
 		}
 		for _, sql := range triggers {
 			if _, err := tx.ExecContext(ctx, sql); err != nil {
@@ -245,6 +253,12 @@ func checkForeignKeys(ctx context.Context, q sqlx.QueryerContext, what string) e
 	}
 	return nil
 }
+
+// goOnlyColumns son columnas que la base PHP no tiene.
+var goOnlyColumns = map[string][]string{"products": {"category"}}
+
+// categoryFromDescription completa la categoría con el principio de la descripción ("Açaí · Frutas · …"), como la migración 0002.
+const categoryFromDescription = `UPDATE products SET category=trim(substr(description,1,instr(description,' · ')-1)) WHERE category='' AND instr(description,' · ')>1`
 
 func tableColumns(ctx context.Context, q sqlx.QueryerContext, tables []string) (map[string][]string, error) {
 	out := make(map[string][]string, len(tables))

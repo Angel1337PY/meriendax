@@ -3,7 +3,7 @@
 <div data-step data-target="people"><h2>Bienvenido a MeriendaX</h2><p>Acá se arma la merienda del equipo. No hace falta registrarse: tocá tu nombre para empezar.</p></div>
 </template>{{else if and .User (eq .Screen "home")}}{{if .User.IsAdmin}}<template id="tour-admin" data-tour-auto>
 <div data-step><h2>Organizás la merienda</h2><p>Desde acá abrís las recepciones, cobrás y mantenés el equipo y el catálogo.</p></div>
-<div data-step data-target="organize"><h2>Abrí una recepción</h2><p>Elegí el local y, si querés, dejá una observación. El equipo la ve al instante en su inicio.</p></div>
+{{if not .Data.Active}}<div data-step data-target="organize"><h2>Abrí una recepción</h2><p>Elegí el local y, si querés, dejá una observación. El equipo la ve al instante en su inicio.</p></div>{{end}}
 <div data-step data-target="team-order"><h2>El talonario del equipo</h2><p>Cada pedido es una comanda. Desde ahí cargás pedidos para otras personas, cerrás la recepción y controlás la entrega.</p></div>
 <div data-step data-target="nav-collections"><h2>Cobranzas</h2><p>Registrá los pagos de cada comanda, también después de cerrar la recepción.</p></div>
 <div data-step data-target="nav-team"><h2>Equipo</h2><p>Agregá a cada persona con su nombre: ya puede pedir desde su celular o su PC, sin contraseña.</p></div>

@@ -149,7 +149,7 @@ func TestOpsDelivery(t *testing.T) {
 		t.Fatalf("entrega parcial: %d %s %d", res.Code, res.Location, received())
 	}
 	page = collector.follow(res)
-	mustContain(t, page.Body, "Cambios guardados.", "3 pendientes", "1 de 5 unidades recibidas")
+	mustContain(t, page.Body, "Cambios guardados.", "Faltan 3", "1 de 5 unidades recibidas", "Recibir toda la entrega")
 
 	// Con búsqueda, vuelve a la misma vista.
 	collector.get(base + "?q=empanada")
@@ -187,7 +187,7 @@ func TestOpsDelivery(t *testing.T) {
 	a.S.DB.MustExec("UPDATE rounds SET status='cancelled' WHERE id=?", round)
 	res = receive(collector, url.Values{"product_id": {"1"}, "expected_quantity": {"5"}, "received_mode": {"all"}})
 	mustContain(t, collector.follow(res).Body, "No se puede recibir una entrega cancelada.", "La recepción está cancelada.")
-	mustNotContain(t, collector.get(base).Body, "Marcar todo recibido")
+	mustNotContain(t, collector.get(base).Body, "Recibir toda la entrega", ">Recibir</button>")
 	if received() != 4 {
 		t.Fatal("se modificó una entrega cancelada")
 	}
@@ -227,7 +227,7 @@ func TestOpsCollections(t *testing.T) {
 		t.Fatalf("cobranzas del organizador: %d", res.Code)
 	}
 	b := res.Body
-	mustContain(t, b, "Control de cobranzas", "Participante", "Jo el Pérez", "Parcial", "Pendiente", "Cerrado",
+	mustContain(t, b, "Control de cobranzas", "Participante", "Jo el Pérez", "Parcial", "Pendiente", "Cerrada",
 		`2 ×</span> Empanada de jamón`, "G. 12.000", "G. 13.000", `Con saldo <span class="count">2</span>`, `Todos <span class="count">3</span>`, "Ver todos mis pedidos organizados",
 		`name="return_to" value="collections"`, `name="collection_round" value="`+itoa(r1)+`"`, `name="collection_status" value="pending"`,
 		`action="/recepciones/`+itoa(r1)+`/pedidos/`+itoa(partial)+`/pago"`)
@@ -356,7 +356,7 @@ func TestOpsSummaryReport(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := string(out)
-		mustContain(t, text, "COCO LOLI", fmt.Sprintf("N.º %03d", round), "19/11/2026 15:54", "Abierto", "Açaí clásico con frutas", "Producto reporte 35",
+		mustContain(t, text, "COCO LOLI", fmt.Sprintf("N.º %03d", round), "19/11/2026 15:54", "Abierta", "Açaí clásico con frutas", "Producto reporte 35",
 			"Artículo", "Cantidad", "Total (G.)", "Página 1", "$(touch injected) #[x]")
 		mustNotContain(t, text, "NO_DEBE_SALIR_CANCELADO", "Nombre nuevo")
 		if !strings.Contains(strings.Join(strings.Fields(text), " "), "TOTAL 37 37.632") {
@@ -433,3 +433,19 @@ func TestOpsSummaryReportFailure(t *testing.T) {
 
 // roundMark es la numeración visible de una recepción: "N.º 001".
 func roundMark(id int64) string { return fmt.Sprintf("N.º %03d", id) }
+
+func TestOpsDeliveryEverything(t *testing.T) {
+	a := newTestApp(t)
+	collector := a.login("Organizador", false)
+	collectorID := a.opsUserID("Organizador")
+	round := a.opsRound(collectorID, "open")
+	a.opsOrder(round, collectorID, "", "active", 0, opsItem{1, "Empanada de jamón", 5000, 2}, opsItem{2, "Açaí con frutas", 10000, 1})
+	base := "/recepciones/" + itoa(round) + "/entrega"
+	collector.get(base)
+	res := collector.post(base, url.Values{"received_mode": {"everything"}, "expected_total": {"2"}})
+	mustContain(t, collector.follow(res).Body, "Los pedidos cambiaron.")
+	collector.get(base)
+	res = collector.post(base, url.Values{"received_mode": {"everything"}, "expected_total": {"3"}})
+	mustContain(t, collector.follow(res).Body, "Entrega completa", "3 de 3 unidades recibidas")
+	mustNotContain(t, collector.get(base).Body, "Recibir toda la entrega")
+}

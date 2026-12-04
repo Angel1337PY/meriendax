@@ -191,6 +191,7 @@ func toInt64(v any) int64 {
 
 var templateFuncs = template.FuncMap{
 	"money":    Money,
+	"amount":   func(v any) string { return strings.TrimPrefix(Money(v), "G. ") },
 	"datetime": FormatDateTime,
 	"now":      func() string { return time.Now().In(Asuncion).Format("02/01/2006 15:04") },
 	"add":      func(a, b any) int64 { return toInt64(a) + toInt64(b) },

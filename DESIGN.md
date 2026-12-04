@@ -16,6 +16,13 @@ colors:
   ballpoint: "#3346c2"
   ballpoint-halo: "#c9cffa"
   graphite: "#6b7083"
+  rail-line: "#6d7aa0"
+  error-ink: "#8d0a20"
+  error-wash: "#fbecee"
+  error-line: "#edb9c1"
+  success-ink: "#1f5a38"
+  success-wash: "#e9f3ec"
+  success-line: "#a9d0b6"
 typography:
   display:
     fontFamily: "Archivo, Segoe UI, system-ui, sans-serif"
@@ -189,7 +196,9 @@ Tres tintas de mostrador sobre papel y azul tinta; cada tinta tiene un significa
 - **Papel de comanda** (paper): fondo de la página y de los bloques incrustados (formulario de pago, progreso de entrega, placeholder sin foto).
 - **Hoja** (sheet): superficie de trabajo: tarjetas, comandas, tira de totales, diálogos.
 - **Regla** (rule), **regla suave** (rule-soft), **regla marcada** (rule-strong): bordes de hojas, separadores de filas y el trazo de campos y bordes discontinuos respectivamente.
-- **Grafito** (graphite): sello neutro y CANCELADO (tachado).
+- **Grafito** (graphite): sello neutro, CANCELADO (tachado) y lo que falta recibir en la entrega.
+- **Línea de barra** (rail-line): bordes sobre la barra azul tinta (botón Menú).
+- **Avisos**: error en tinta, fondo y borde carbónicos apagados (error-ink, error-wash, error-line); éxito en los equivalentes del verde sello (success-ink, success-wash, success-line). Solo en las franjas de aviso.
 
 ### Named Rules
 **The Three Inks Rule.** Rojo es deuda o acción principal, verde es saldado, azul es lo que escribió la persona. Un color fuera de su significado (un monto pagado en rojo, una acción en verde) es un error.
@@ -259,7 +268,7 @@ Tácticos y sobrios, de mostrador.
 
 ### Chips (sellos de estado)
 - **Style:** Barlow Condensed 700 mayúscula, borde de 2px del color actual, radio 4px, fondo blanco al 60%, rotado -3deg.
-- **State:** PENDIENTE y PARCIAL en carbónico; PAGADO y CERRADO en verde sello; ABIERTA/RECEPCIÓN ACTIVA en bolígrafo; CANCELADO en grafito tachado.
+- **State:** PENDIENTE y PARCIAL en carbónico (solo deuda); PAGADO en verde sello; CERRADA y COMPLETO en tinta; ABIERTA/RECEPCIÓN ACTIVA y A DEVOLVER en bolígrafo; CANCELADO en grafito tachado, junto al sello del saldo si quedó algo por devolver. En la entrega, lo que falta recibir va en grafito ("Sin recibir", "Faltan N"), nunca en carbónico.
 - **Motion:** al entrar se estampa (escala 1.7 a 0.94 a 1, rotación -9 a -3deg, 360ms).
 
 ### Cards / Containers
@@ -291,7 +300,10 @@ Hoja troquelada con el número "N.º 012" arriba a la derecha, nombre de la pers
 Una sola hoja dividida en 4 columnas (3 en cobranzas) por reglas discontinuas; etiqueta Label arriba, cifra Numeral abajo; el saldo en carbónico. 2×2 bajo 900px; una columna en cobranzas bajo 700px.
 
 ### Barra de guardado del editor
-Pegada al pie de la hoja, sobre una regla de 2px tinta, con el total en vivo en Barlow Condensed bolígrafo 1.75rem que late al cambiar (escala 1.12 y destello carbónico, 220ms).
+Pegada al pie de la hoja, sobre una regla de 2px tinta, con el total en vivo en Barlow Condensed bolígrafo 1.75rem que late al cambiar (escala 1.12 y destello carbónico, 220ms). En celular ocupa una sola franja: los artículos en una línea que se desvanece, el total a 1.375rem y el botón a la derecha.
+
+### Selector de artículos
+Todos los artículos del local en una sola página, agrupados por categoría (campo del catálogo). Las categorías son píldoras en una fila pegajosa bajo la barra; cada grupo lleva su nombre en Barlow Condensed mayúscula con una regla discontinua. Sin categoría: "Otros", al final. Si la persona no tiene pedido y tiene uno anterior en el mismo local, arriba aparece "Repetir mi último pedido · G. X" con su detalle.
 
 ### Selector de personas
 Grilla `auto-fill` de botones de mínimo 11rem y 56px de alto, alineados a la izquierda, 600 a 1.0625rem, borde regla marcada con una línea de base de 1px; hover a borde tinta.

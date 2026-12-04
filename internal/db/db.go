@@ -31,6 +31,9 @@ func registerFunctions() {
 		must(sqlite.RegisterDeterministicScalarFunction("search_key", 1, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 			return SearchKey(asString(args[0])), nil
 		}))
+		must(sqlite.RegisterDeterministicScalarFunction("sort_key", 1, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+			return SortKey(asString(args[0])), nil
+		}))
 		must(sqlite.RegisterDeterministicScalarFunction("search_contains", 2, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 			if SearchContains(asString(args[0]), asString(args[1])) {
 				return int64(1), nil

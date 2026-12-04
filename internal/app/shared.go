@@ -4,6 +4,8 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/jmoiron/sqlx"
 
@@ -63,7 +65,7 @@ func (s *Server) RequireAdmin(msg string, fn HandlerFunc) http.HandlerFunc {
 // ---------- Contexto de una recepción ----------
 
 // RoundStatusLabels traduce el estado de una recepción.
-var RoundStatusLabels = map[string]string{"open": "Abierto", "closed": "Cerrado", "cancelled": "Cancelado"}
+var RoundStatusLabels = map[string]string{"open": "Abierta", "closed": "Cerrada", "cancelled": "Cancelada"}
 
 // OrderContext reúne la recepción y los permisos de la cuenta sobre ella.
 // Las pantallas de una recepción lo incrustan en sus datos para usar los parciales order-heading y order-tabs.
@@ -303,21 +305,39 @@ type PickerProduct struct {
 	DisplayName   string `db:"display_name"`
 }
 
+// PickerGroup es una categoría del selector con sus artículos.
+type PickerGroup struct {
+	Name     string // vacío: artículos sin categoría
+	Anchor   string
+	Products []PickerProduct
+}
+
 // EditorData alimenta el parcial "article-picker".
 type EditorData struct {
 	Search    Search
-	Products  []PickerProduct
-	Pager     Pager
+	Groups    []PickerGroup
+	Count     int
 	BaseTotal int64
-	Saved     []SavedLine // artículos guardados del pedido, de todas las páginas
+	Saved     []SavedLine // artículos guardados del pedido
+	Repeat    []SavedLine // último pedido de la persona en este local, con precios actuales
+}
+
+// LoadLastOrder devuelve los artículos, aún activos, del último pedido vigente de userID en otra recepción del mismo local.
+func (s *Server) LoadLastOrder(ctx context.Context, round *Round, userID int64) ([]SavedLine, error) {
+	var lines []SavedLine
+	err := s.DB.SelectContext(ctx, &lines, `SELECT p.id,i.quantity qty,p.name,p.unit_price price FROM order_items i JOIN products p ON p.id=i.product_id AND p.active=1 AND p.venue_id=?
+		WHERE i.order_id=(SELECT o.id FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.user_id=? AND o.status='active' AND r.id<>? AND r.venue_id=? AND r.status<>'cancelled'
+			AND EXISTS(SELECT 1 FROM order_items x WHERE x.order_id=o.id) ORDER BY r.created_at DESC,r.id DESC LIMIT 1)
+		ORDER BY sort_key(p.name)`, round.VenueID, userID, round.ID, round.VenueID)
+	return lines, err
 }
 
 // SavedLine es un artículo ya guardado; el navegador lo combina con las cantidades sin guardar.
 type SavedLine struct {
-	ID    int64  `json:"id"`
-	Qty   int64  `json:"qty"`
-	Name  string `json:"name"`
-	Price int64  `json:"price"`
+	ID    int64  `json:"id" db:"id"`
+	Qty   int64  `json:"qty" db:"qty"`
+	Name  string `json:"name" db:"name"`
+	Price int64  `json:"price" db:"price"`
 }
 
 // LoadEditorData carga los artículos del local de la ronda (activos o ya pedidos en orderID), con búsqueda y paginación.
@@ -332,9 +352,17 @@ func (s *Server) LoadEditorData(r *http.Request, round *Round, orderID int64) (*
 		q += " AND search_contains(COALESCE(oi.product_name,p.name),?)=1"
 		args = append(args, d.Search.Q)
 	}
-	var err error
-	if d.Pager, err = s.Paginate(r, &d.Products, q+" ORDER BY p.name,p.id", args, 15, "p"); err != nil {
+	var products []PickerProduct
+	if err := s.DB.SelectContext(r.Context(), &products, q+" ORDER BY p.category='',sort_key(p.category),sort_key(COALESCE(oi.product_name,p.name)),p.id", args...); err != nil {
 		return nil, err
+	}
+	d.Count = len(products)
+	for _, p := range products {
+		if n := len(d.Groups); n == 0 || d.Groups[n-1].Name != p.Category {
+			d.Groups = append(d.Groups, PickerGroup{Name: p.Category, Anchor: "categoria-" + strconv.Itoa(n+1)})
+		}
+		g := &d.Groups[len(d.Groups)-1]
+		g.Products = append(g.Products, p)
 	}
 	d.Saved = []SavedLine{}
 	if orderID > 0 {
@@ -360,7 +388,7 @@ func SummaryQuery(roundID int64, search string) (string, []any) {
 		q += " AND search_contains(i.product_name,?)=1"
 		args = append(args, search)
 	}
-	return q + " GROUP BY i.product_id ORDER BY product_name,i.product_id", args
+	return q + " GROUP BY i.product_id ORDER BY sort_key(product_name),i.product_id", args
 }
 
 // SummaryLine es un artículo agrupado del resumen.
@@ -386,7 +414,7 @@ func DeliverySummary(ctx context.Context, q sqlx.QueryerContext, roundID int64) 
 		COALESCE(MAX(d.quantity),0) received_quantity
 		FROM order_items i JOIN orders o ON o.id=i.order_id
 		LEFT JOIN delivery_received d ON d.round_id=o.round_id AND d.product_id=i.product_id
-		WHERE o.round_id=? AND o.status='active' GROUP BY i.product_id ORDER BY product_name`, roundID)
+		WHERE o.round_id=? AND o.status='active' GROUP BY i.product_id ORDER BY sort_key(product_name)`, roundID)
 	return lines, err
 }
 
@@ -411,4 +439,21 @@ func ClientIP(r *http.Request) string {
 		return ""
 	}
 	return host
+}
+
+// RepeatTotal es el importe del último pedido con los precios actuales.
+func (d *EditorData) RepeatTotal() int64 {
+	var t int64
+	for _, l := range d.Repeat {
+		t += l.Qty * l.Price
+	}
+	return t
+}
+
+// ShortDescription quita de la descripción la categoría, que ya encabeza el grupo.
+func (p PickerProduct) ShortDescription() string {
+	if p.Category == "" {
+		return p.Description
+	}
+	return strings.TrimPrefix(p.Description, p.Category+" · ")
 }
