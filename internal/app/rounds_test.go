@@ -98,7 +98,7 @@ func TestRoundsLifecycle(t *testing.T) {
 
 	a.S.DB.Exec("UPDATE rounds SET created_at='2026-11-19 15:54:12' WHERE id=1")
 	home := admin.get("/").Body
-	roundsExpect(t, strings.Contains(home, "Historial de pedidos") && strings.Contains(home, "N.º 001") && strings.Contains(home, "19/11/2026 15:54:12"), "inicio con recepción activa y fecha")
+	roundsExpect(t, strings.Contains(home, "Historial de pedidos") && strings.Contains(home, "N.º 001") && strings.Contains(home, "19/11/2026 15:54"), "inicio con recepción activa y fecha")
 	roundsExpect(t, strings.Contains(person.get("/").Body, "Elegir mi merienda"), "inicio de la persona con la recepción activa")
 	roundsExpect(t, person.get("/recepciones/nueva").Code == http.StatusForbidden, "una persona no organiza recepciones")
 	roundsExpect(t, strings.Contains(admin.get("/recepciones/nueva").Body, "Ver pedido activo"), "organizar indica la recepción activa")

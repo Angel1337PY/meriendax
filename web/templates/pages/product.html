@@ -1,4 +1,4 @@
 {{define "content"}}{{$d := .Data}}<a class="back-link" href="/catalogo?venue={{$d.Venue.ID}}">Catálogo · {{$d.Venue.Name}}</a>
 <div class="page-heading"><h1>{{if $d.Product.ID}}Editar artículo{{else}}Nuevo artículo{{end}}</h1></div>
-<section class="card sheet product-editor">{{if $d.Product.ID}}<span class="slip-number">N.º {{printf "%03d" $d.Product.ID}}</span>{{end}}{{template "catalog-product-form" dict "View" . "Product" $d.Product "Venue" $d.Venue}}</section>
+<section class="card sheet product-editor">{{template "catalog-product-form" dict "View" . "Product" $d.Product "Venue" $d.Venue}}</section>
 {{if $d.Product.ID}}<section class="card danger-zone"><h2>Eliminar artículo</h2>{{if $d.WasUsed}}<p class="muted">Usado en pedidos: solo se puede desactivar.</p>{{else}}<form method="post" action="/catalogo/articulos/{{$d.Product.ID}}/eliminar">{{template "csrf" .}}<input type="hidden" name="venue_id" value="{{$d.Venue.ID}}"><button class="danger" data-confirm="¿Eliminar definitivamente {{$d.Product.Name}} y su foto?">Eliminar artículo</button></form>{{end}}</section>{{end}}{{end}}

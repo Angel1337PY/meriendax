@@ -1,7 +1,7 @@
 {{define "content"}}{{$v := .}}{{$d := .Data}}<div class="page-heading"><h1>Locales y artículos</h1>{{if $d.Venue}}<a class="button primary" href="/catalogo/articulos/nuevo?venue={{$d.VenueID}}">Agregar artículo</a>{{end}}</div>
 <nav class="segmented venue-tabs" aria-label="Locales">{{range $d.Venues}}<a href="/catalogo?venue={{.ID}}" {{if eq .ID $d.VenueID}}aria-current="page"{{end}}>{{.Name}}{{if not .Active}} (inactivo){{end}}</a>{{end}}</nav>
 {{if $d.Venue}}<section class="card catalog">
-<div class="list-toolbar"><h2>{{$d.Venue.Name}} <span class="muted count">{{$d.Pager.Total}} artículos</span></h2>
+<div class="list-toolbar"><h2>{{$d.Venue.Name}} <span class="muted count">{{$d.Pager.Total}} {{plural $d.Pager.Total "artículo" "artículos"}}</span></h2>
 {{template "quick-search" $d.Search}}</div>
 <div id="results">{{if $d.Products}}<ul class="catalog-list">{{range $d.Products}}<li class="catalog-row{{if not .Active}} is-inactive{{end}}">{{if .HasPhoto}}{{template "photo-thumb" .Product}}{{end}}<a class="catalog-name" href="/catalogo/articulos/{{.ID}}"><strong>{{.Name}}</strong>{{if .Description}}<small>{{.Description}}</small>{{end}}</a>{{if not .Active}}<span class="badge cancelled">Inactivo</span>{{end}}<span class="catalog-price">{{money .UnitPrice}}</span><a class="button secondary compact" href="/catalogo/articulos/{{.ID}}" aria-label="Editar {{.Name}}">Editar</a></li>{{end}}</ul>
 {{else}}<p class="empty">No se encontraron artículos.</p>{{end}}

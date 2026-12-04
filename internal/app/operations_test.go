@@ -143,7 +143,7 @@ func TestOpsDelivery(t *testing.T) {
 	}
 
 	page := collector.get(base)
-	mustContain(t, page.Body, "Artículos de la entrega", "Entrega pendiente", "0 de 5 unidades recibidas", `id="delivery-checklist"`, `aria-current="page">Entrega`)
+	mustContain(t, page.Body, "Artículos de la entrega", "Recepción abierta", "0 de 5 unidades recibidas", `id="delivery-checklist"`, `aria-current="page">Entrega`)
 	res = receive(collector, url.Values{"product_id": {"1"}, "expected_quantity": {"4"}, "received_mode": {"quantity"}, "received_quantity": {"1"}})
 	if res.Code != 303 || res.Location != base+"#delivery-checklist" || received() != 1 {
 		t.Fatalf("entrega parcial: %d %s %d", res.Code, res.Location, received())
@@ -281,7 +281,7 @@ func TestOpsPending(t *testing.T) {
 	person := a.login("Participante", false)
 	collectorID, personID := a.opsUserID("Organizador"), a.opsUserID("Participante")
 
-	mustContain(t, person.get("/pendientes").Body, "Pedidos con saldo pendiente", "Estás al día. No tenés pedidos con saldo pendiente.")
+	mustContain(t, person.get("/pendientes").Body, "Mis pedidos pendientes", "Estás al día. No tenés pedidos con saldo pendiente.")
 	round := a.opsRound(collectorID, "open")
 	order := a.opsOrder(round, personID, "", "active", 3000, opsItem{1, "Empanada de jamón", 5000, 2})
 	a.opsOrder(round, collectorID, "", "active", 0, opsItem{1, "Empanada de jamón", 5000, 8})
@@ -289,7 +289,7 @@ func TestOpsPending(t *testing.T) {
 	a.opsOrder(cancelled, personID, "", "active", 0, opsItem{1, "Empanada de jamón", 5000, 4})
 
 	b := person.get("/pendientes").Body
-	mustContain(t, b, `id="my-pending-orders"`, "19/11/2026 15:54:12", `2 ×</span> Empanada de jamón`, "G. 7.000", roundMark(round))
+	mustContain(t, b, `id="my-pending-orders"`, "19/11/2026 15:54", `2 ×</span> Empanada de jamón`, "G. 7.000", roundMark(round))
 	mustNotContain(t, b, roundMark(cancelled), "4 × Empanada")
 	a.S.DB.MustExec("UPDATE orders SET paid_amount=10000 WHERE id=?", order)
 	mustNotContain(t, person.get("/pendientes").Body, `id="my-pending-orders"`)
@@ -356,7 +356,7 @@ func TestOpsSummaryReport(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := string(out)
-		mustContain(t, text, "COCO LOLI", "Pedido #"+itoa(round), "19/11/2026 15:54:12", "Abierto", "Açaí clásico con frutas", "Producto reporte 35",
+		mustContain(t, text, "COCO LOLI", fmt.Sprintf("N.º %03d", round), "19/11/2026 15:54", "Abierto", "Açaí clásico con frutas", "Producto reporte 35",
 			"Artículo", "Cantidad", "Total (G.)", "Página 1", "$(touch injected) #[x]")
 		mustNotContain(t, text, "NO_DEBE_SALIR_CANCELADO", "Nombre nuevo")
 		if !strings.Contains(strings.Join(strings.Fields(text), " "), "TOTAL 37 37.632") {

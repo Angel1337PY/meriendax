@@ -179,7 +179,7 @@ func TestCatalogVenuesAndProducts(t *testing.T) {
 	if price != 7000 || desc != "Actualizada" || active {
 		t.Fatal("no se guardó la edición del artículo")
 	}
-	if p := c.get("/catalogo/articulos/1"); !strings.Contains(p.Body, "Editar artículo") || !strings.Contains(p.Body, "N.º 001") {
+	if p := c.get("/catalogo/articulos/1"); !strings.Contains(p.Body, "Editar artículo") {
 		t.Fatal("pantalla de edición")
 	}
 	if c.get("/catalogo/articulos/9999").Code != http.StatusNotFound {

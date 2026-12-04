@@ -166,7 +166,7 @@ func FormatDateTime(v any) string {
 	if err != nil {
 		return "—"
 	}
-	return d.Format("02/01/2006 15:04:05")
+	return d.Format("02/01/2006 15:04")
 }
 
 func toInt64(v any) int64 {
@@ -192,7 +192,7 @@ func toInt64(v any) int64 {
 var templateFuncs = template.FuncMap{
 	"money":    Money,
 	"datetime": FormatDateTime,
-	"now":      func() string { return time.Now().In(Asuncion).Format("02/01/2006 15:04:05") },
+	"now":      func() string { return time.Now().In(Asuncion).Format("02/01/2006 15:04") },
 	"add":      func(a, b any) int64 { return toInt64(a) + toInt64(b) },
 	"sub":      func(a, b any) int64 { return toInt64(a) - toInt64(b) },
 	"json": func(v any) (string, error) {
