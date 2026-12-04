@@ -81,6 +81,27 @@ document.addEventListener('click', e => {
   count.closest('.editor-save')?.classList.toggle('expanded', open);
 });
 
+// Ventanas modales: un botón con data-modal-open abre el <dialog> con ese id.
+document.addEventListener('click', e => {
+  const opener = e.target.closest('[data-modal-open]');
+  if (opener) {
+    const dialog = document.getElementById(opener.dataset.modalOpen);
+    if (!dialog?.showModal) return;
+    dialog.showModal();
+    dialog.querySelector('input:not([type="hidden"]), select, textarea')?.focus();
+    return;
+  }
+  if (e.target.closest('[data-modal-close]')) {
+    e.target.closest('dialog')?.close();
+    return;
+  }
+  // Un clic en el fondo, fuera de la hoja, cierra la ventana.
+  if (e.target instanceof HTMLDialogElement && e.target.classList.contains('modal')) {
+    const r = e.target.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close();
+  }
+});
+
 function rememberQuantity(input) {
   const form = input.form, card = input.closest('[data-product-id]');
   const draft = readDraft(form);

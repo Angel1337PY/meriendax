@@ -14,15 +14,25 @@
 {{define "photo-thumb"}}{{if .HasPhoto}}<button type="button" class="photo-thumbnail" data-photo-preview="/fotos/{{.ID}}" data-photo-title="{{.Name}}" aria-label="Ver foto de {{.Name}}"><img src="/fotos/{{.ID}}" alt="{{.Name}}" loading="lazy" width="64" height="64"></button>{{else}}<span class="photo-placeholder" aria-label="Sin foto">Sin foto</span>{{end}}{{end}}
 
 {{/* Formulario de pago. Recibe dict: View, Order (BillingOrder u Order con ID, RoundID, PaidAmount, PaymentMethod), Hidden (map opcional). */}}
-{{define "payment-form"}}{{$o := .Order}}{{$v := .View}}{{$h := .Hidden}}<form method="post" action="/recepciones/{{$o.RoundID}}/pedidos/{{$o.ID}}/pago" class="payment-form" data-total="{{$o.Total}}" data-paid="{{$o.PaidAmount}}" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $v}}{{range $k, $val := $h}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="payment_mode" value="add">
+{{define "payment-form"}}{{$o := .Order}}{{$v := .View}}{{$h := .Hidden}}{{template "payment-figures" $o}}<form method="post" action="/recepciones/{{$o.RoundID}}/pedidos/{{$o.ID}}/pago" class="payment-form" data-total="{{$o.Total}}" data-paid="{{$o.PaidAmount}}" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $v}}{{range $k, $val := $h}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="payment_mode" value="add">
 <label>Recibí (G.)<input name="received" inputmode="numeric" pattern="[0-9.]{1,13}" maxlength="13" autocomplete="off" required data-amount></label>
 <label>Forma de pago<input name="payment_method" value="{{$o.PaymentMethod}}" maxlength="80" placeholder="Efectivo, transferencia…"></label>
 <output class="payment-after" aria-live="polite"></output>
-<button class="primary compact">Registrar pago</button></form>
-{{if $o.PaidAmount}}<details class="payment-fix"><summary>Corregir lo cobrado</summary><form method="post" action="/recepciones/{{$o.RoundID}}/pedidos/{{$o.ID}}/pago" class="payment-form" data-total="{{$o.Total}}" data-paid="{{$o.PaidAmount}}" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $v}}{{range $k, $val := $h}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="payment_mode" value="amount"><input type="hidden" name="payment_method" value="{{$o.PaymentMethod}}">
+<div class="modal-actions"><button type="button" class="secondary" data-modal-close>Cancelar</button><button class="primary">Registrar pago</button></div></form>{{end}}
+
+{{/* Corrección de lo cobrado. Recibe el mismo dict que payment-form. */}}
+{{define "payment-fix-form"}}{{$o := .Order}}{{$v := .View}}{{$h := .Hidden}}{{template "payment-figures" $o}}<form method="post" action="/recepciones/{{$o.RoundID}}/pedidos/{{$o.ID}}/pago" class="payment-form" data-total="{{$o.Total}}" data-paid="{{$o.PaidAmount}}" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $v}}{{range $k, $val := $h}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="payment_mode" value="amount"><input type="hidden" name="payment_method" value="{{$o.PaymentMethod}}">
 <label>Cobrado en total (G.)<input name="paid_amount" value="{{amount $o.PaidAmount}}" inputmode="numeric" pattern="[0-9.]{1,13}" maxlength="13" autocomplete="off" required data-amount></label>
 <output class="payment-after" aria-live="polite"></output>
-<button class="secondary compact" data-confirm="¿Cambiar lo cobrado a {{$o.Name}}?">Guardar corrección</button></form></details>{{end}}{{end}}
+<div class="modal-actions"><button type="button" class="secondary" data-modal-close>Cancelar</button><button class="primary" data-confirm="¿Cambiar lo cobrado a {{$o.Name}}?">Guardar corrección</button></div></form>{{end}}
 
 {{/* Buscador compacto para la cabecera de una lista. Recibe un Search. */}}
 {{define "quick-search"}}<form method="get" action="{{.Action}}" class="quick-search" data-search hx-sync="this:replace" hx-get="{{.Action}}" hx-trigger="input changed delay:400ms from:find input[name=q], search from:find input[name=q], submit" hx-target="#results" hx-select="#results" hx-swap="outerHTML show:none" hx-replace-url="true">{{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}<label class="sr-only" for="search-q">{{.Label}}</label><input id="search-q" name="q" type="search" value="{{.Q}}" maxlength="100" placeholder="{{.Label}}…"><button class="sr-only">Buscar</button></form>{{end}}
+
+{{/* Ventana modal. modal-open es el botón que la abre; modal-start y modal-end la envuelven. Reciben dict: ID, Title (y Label/Class en modal-open). */}}
+{{define "modal-open"}}<button type="button" class="{{or .Class "secondary compact"}}" data-modal-open="{{.ID}}" aria-haspopup="dialog">{{.Label}}</button>{{end}}
+{{define "modal-start"}}<dialog class="modal" id="{{.ID}}" aria-labelledby="{{.ID}}-title"><header class="modal-head"><h2 id="{{.ID}}-title">{{.Title}}</h2><button type="button" class="modal-close" data-modal-close aria-label="Cerrar"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button></header><div class="modal-body">{{end}}
+{{define "modal-end"}}</div></dialog>{{end}}
+
+{{/* Cifras del pedido arriba de los formularios de pago. */}}
+{{define "payment-figures"}}<dl class="modal-figures"><div><dt>Total</dt><dd>{{money .Total}}</dd></div><div><dt>Pagado</dt><dd>{{money .PaidAmount}}</dd></div>{{$b := sub .Total .PaidAmount}}{{if lt $b 0}}<div><dt>A devolver</dt><dd class="refund">{{money (abs $b)}}</dd></div>{{else}}<div><dt>Saldo</dt><dd {{if gt $b 0}}class="owed"{{end}}>{{money $b}}</dd></div>{{end}}</dl>{{end}}

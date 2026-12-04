@@ -39,7 +39,7 @@
 </nav>{{end}}
 </header>
 <div>
-<main id="main">{{if .Error}}<div class="alert error" role="alert">{{.Error}}</div>{{end}}{{if .Flash}}<div class="alert success" role="status"><span>{{.Flash}}</span>{{with .Undo}}<form method="post" action="/recepciones/{{.RoundID}}/pedidos/{{.OrderID}}/pago" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $}}{{range $k, $val := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="undo" value="1"><input type="hidden" name="payment_mode" value="amount"><input type="hidden" name="paid_amount" value="{{.Paid}}"><input type="hidden" name="payment_method" value="{{.Method}}"><button class="link-button">Deshacer</button></form>{{end}}</div>{{end}}{{template "content" .}}</main>
+<main id="main">{{if .Error}}<div class="alert error" role="alert">{{.Error}}</div>{{end}}{{if .Flash}}<div class="alert success" role="status"><span>{{.Flash}}</span>{{with .Undo}}<form method="post" action="/recepciones/{{.RoundID}}/pedidos/{{.OrderID}}/pago" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $}}{{range $k, $val := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="undo" value="1"><input type="hidden" name="payment_mode" value="amount"><input type="hidden" name="paid_amount" value="{{.Paid}}"><input type="hidden" name="payment_method" value="{{.Method}}"><button class="secondary compact">Deshacer</button></form>{{end}}</div>{{end}}{{template "content" .}}</main>
 <footer class="site-foot">MeriendaX · Una pausa compartida, las cuentas claras.{{if and .User .User.IsAdmin}} · Versión {{.Version}}{{end}}</footer>
 </div>
 </div>
@@ -50,4 +50,4 @@
 </html>{{end}}
 
 {{/* Cuenta en la barra lateral: administrador con Salir, o persona con Cambiar de persona. */}}
-{{define "rail-account"}}<span class="rail-user">{{.User.Name}}</span>{{if .User.IsAdmin}}<span>Admin</span><form method="post" action="/salir">{{template "csrf" .}}<button class="link">Salir</button></form>{{else}}<form method="post" action="/yo/salir" data-tour="me">{{template "csrf" .}}<button class="link">No soy {{.User.Name}}</button></form>{{end}}<a class="tour-replay" href="/?tutorial=1">Ver tutorial</a>{{end}}
+{{define "rail-account"}}<span class="rail-user">{{.User.Name}}</span>{{if .User.IsAdmin}}<span class="rail-role">Admin</span>{{end}}<div class="rail-actions">{{if .User.IsAdmin}}<form method="post" action="/salir">{{template "csrf" .}}<button class="rail-button">Salir</button></form>{{else}}<form method="post" action="/yo/salir" data-tour="me">{{template "csrf" .}}<button class="rail-button">No soy {{.User.Name}}</button></form>{{end}}<a class="rail-button tour-replay" href="/?tutorial=1">Ver tutorial</a></div>{{end}}

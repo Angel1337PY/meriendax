@@ -206,6 +206,8 @@ Tres tintas de mostrador sobre papel y azul tinta; cada tinta tiene un significa
 ### Named Rules
 **The Three Inks Rule.** Rojo es deuda o acción principal, verde es saldado, azul bolígrafo es lo que escribió la persona y azul devolución lo que se le debe a la persona. Un color fuera de su significado (un monto pagado en rojo, una acción en verde) es un error.
 
+**The No Fake Links Rule.** Las acciones son botones con caja (primario, secundario, peligroso o discreto); el texto azul subrayado queda solo para navegar a otra página (enlaces y "Volver a…"). En la barra tinta, las acciones de cuenta ("Salir", "No soy…", "Ver tutorial") son botones con borde de línea de barra.
+
 **The One Red Button Rule.** Como máximo una acción primaria roja por grupo de acciones; las demás son secundarias (blanco con borde tinta) o peligrosas (blanco con texto carbónico profundo).
 
 ## Typography
@@ -317,8 +319,11 @@ Sin sello mientras no se recibió nada de un artículo; "Faltan N" cuando la ent
 ### Avisos
 Los avisos de éxito flotan: abajo a la derecha en escritorio y arriba, bajo la barra, en celular (26rem máx.), sin empujar el contenido ni tapar la tira de totales. Los errores quedan en la página, pegajosos arriba. Las notas informativas que no son resultado de una acción (pedido anterior cancelado) usan el aviso neutro en hoja con regla, nunca el verde de éxito.
 
+### Ventanas modales
+Todo formulario secundario (registrar o corregir un pago, cambiar nombre, hacer administrador, reiniciar contraseña, configurar o agregar un local) se abre en un `<dialog class="modal">`, nunca desplegado dentro de la página. El botón que lo abre es secundario compacto. La hoja tiene 30rem como máximo, un encabezado con el título ("Registrar pago · Ana") sobre una regla de 2px tinta y un botón de cierre (✕) de 44px; abajo, "Cancelar" (secundario) y la acción (primaria) sobre una regla discontinua. Los pagos muestran arriba Total, Pagado y Saldo en papel. En celular la hoja sube desde abajo, a todo el ancho, con botones de igual ancho. Se cierra con Escape, con ✕, con Cancelar o tocando el fondo.
+
 ### Formulario de pago
-Dentro de cada comanda, plegado bajo "Registrar pago": "Recibí (G.)" con separadores de miles al salir del campo, forma de pago y el resultado (vuelto o saldo) calculado al escribir. Corregir lo cobrado es un plegable aparte, "Corregir lo cobrado", que solo aparece si ya hay pagos y pide confirmación.
+Dentro de la ventana "Registrar pago": "Recibí (G.)" con separadores de miles al salir del campo, forma de pago y el resultado (vuelto o saldo) calculado al escribir. "Corregir lo cobrado" es otra ventana, solo si ya hay pagos, y pide confirmación.
 
 ### Selector de personas
 Grilla `auto-fill` de botones de mínimo 11rem y 56px de alto, alineados a la izquierda, 600 a 1.0625rem, borde regla marcada con una línea de base de 1px; hover a borde tinta.
