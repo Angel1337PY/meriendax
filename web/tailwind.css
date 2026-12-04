@@ -71,7 +71,7 @@
   .site-foot { padding: 0 clamp(1rem, 3vw, 3rem) 2rem; color: var(--color-ink-muted); font-size: .875rem; }
 
   @media (max-width: 899px) {
-    .shell { grid-template-columns: minmax(0, 1fr); }
+    .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     .rail { position: sticky; z-index: 10; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: calc(.625rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) .625rem calc(1rem + env(safe-area-inset-left)); gap: .5rem; }
     .brand { padding: 0; margin-right: auto; }
     .brand img { width: 1.5rem; height: 1.875rem; }
