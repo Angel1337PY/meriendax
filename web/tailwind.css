@@ -594,6 +594,15 @@
     .compact, .list-toolbar .button, .list-toolbar button:not(.sr-only) { min-height: 2.5rem; }
   }
 
+  /* ---------- Ajustes de avisos ---------- */
+  .notice-settings { max-width: 34rem; }
+  .notice-kinds { list-style: none; margin: 0 0 1rem; padding: 0; }
+  .notice-kinds li + li { border-top: 1px dashed var(--color-rule); }
+  .notice-kinds .check { gap: .75rem; padding: .5rem 0; }
+  .notice-kinds input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--color-carbon); }
+  .notice-kinds span { display: flex; flex-direction: column; }
+  .notice-kinds small { font-size: .8125rem; font-weight: 400; }
+
   /* ---------- Equipo ---------- */
   .add-person-card { padding: 1.25rem 1.5rem; }
   .add-person-card label { flex: 1; }

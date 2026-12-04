@@ -131,6 +131,7 @@ func (s *Server) finishRound(action string) HandlerFunc {
 		if err != nil {
 			return err
 		}
+		s.notifyRoundFinished(id, CurrentUser(r).ID, action == "cancel")
 		return s.saved(w, r, roundPath(id))
 	}
 }
@@ -401,6 +402,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 	}
 	var undo *PaymentUndo
 	var msg string
+	var paidBefore, paidAfter, orderTotal int64
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 		ctx := r.Context()
 		u, err := actorInTx(r, tx)
@@ -477,11 +479,15 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 		default:
 			msg = "Cobraste " + Money(amount-order.Paid) + " a " + order.Name + "."
 		}
+		paidBefore, paidAfter, orderTotal = order.Paid, amount, order.Total
 		_, err = tx.ExecContext(ctx, "UPDATE orders SET paid_amount=?,payment_method=? WHERE id=?", amount, method, order.ID)
 		return err
 	})
 	if err != nil {
 		return err
+	}
+	if r.PostForm.Get("undo") != "1" {
+		s.notifyPayment(roundID, orderID, CurrentUser(r).ID, paidBefore, paidAfter, orderTotal)
 	}
 	sess := sessionFrom(r)
 	sess.SetPlaced(orderID)

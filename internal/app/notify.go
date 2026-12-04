@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jmoiron/sqlx"
+
 	"meriendax/internal/db"
 	"meriendax/internal/push"
 )
@@ -54,9 +56,13 @@ func (s *Server) PushKey() string {
 	return s.push.Keys.Public()
 }
 
+const noticesForbidden = "Solo los administradores configuran los avisos."
+
 func (s *Server) routesNotify(mux *http.ServeMux) {
 	mux.HandleFunc("POST /avisos", s.subscribePush)
 	mux.HandleFunc("POST /avisos/quitar", s.unsubscribePush)
+	mux.HandleFunc("GET /ajustes/avisos", s.RequireAdmin(noticesForbidden, s.noticeSettingsPage))
+	mux.HandleFunc("POST /ajustes/avisos", s.RequireAdmin(noticesForbidden, s.saveNoticeSettings))
 }
 
 func readSubscription(r *http.Request) (push.Subscription, error) {
@@ -121,18 +127,99 @@ type pushRow struct {
 	Auth     string `db:"auth"`
 }
 
-// notify envía el aviso a todos los dispositivos suscriptos, salvo los de except.
+// Tipos de aviso. Un administrador puede apagar cada uno en Ajustes de avisos.
+type NoticeKind struct {
+	Key, Label, To string
+	On             bool
+}
+
+var noticeKinds = []NoticeKind{
+	{Key: "round_opened", Label: "Recepción abierta", To: "Todo el equipo"},
+	{Key: "round_closed", Label: "Recepción cerrada", To: "Quienes pidieron"},
+	{Key: "delivery_complete", Label: "Llegó la merienda", To: "Quienes pidieron"},
+	{Key: "payment_recorded", Label: "Pago registrado", To: "La persona del pedido"},
+	{Key: "round_cancelled", Label: "Recepción cancelada", To: "Quienes pidieron"},
+}
+
+func noticeSetting(key string) string { return "notice:" + key }
+
+// noticeEnabled: los avisos vienen activados salvo que un administrador los apague.
+func (s *Server) noticeEnabled(ctx context.Context, key string) bool {
+	var v string
+	if err := s.DB.GetContext(ctx, &v, "SELECT value FROM app_settings WHERE key=?", noticeSetting(key)); err != nil {
+		return true
+	}
+	return v != "0"
+}
+
+// noticeKindsState devuelve los tipos de aviso con su estado actual.
+func (s *Server) noticeKindsState(ctx context.Context) []NoticeKind {
+	out := make([]NoticeKind, len(noticeKinds))
+	for i, k := range noticeKinds {
+		k.On = s.noticeEnabled(ctx, k.Key)
+		out[i] = k
+	}
+	return out
+}
+
+func (s *Server) noticeSettingsPage(w http.ResponseWriter, r *http.Request) error {
+	return s.Render(w, r, "notices", "Avisos", "notices", s.noticeKindsState(r.Context()))
+}
+
+func (s *Server) saveNoticeSettings(w http.ResponseWriter, r *http.Request) error {
+	err := db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
+		for _, k := range noticeKinds {
+			v := "0"
+			if r.PostForm.Get(k.Key) == "1" {
+				v = "1"
+			}
+			if _, err := tx.ExecContext(r.Context(), "INSERT INTO app_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", noticeSetting(k.Key), v); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return s.saved(w, r, "/ajustes/avisos")
+}
+
+// notifyAll envía el aviso a todos los dispositivos suscriptos, salvo los de except.
+func (s *Server) notifyAll(kind string, n Notice, except int64) {
+	s.notify(kind, n, "SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id<>?", except)
+}
+
+// notifyUsers envía el aviso a los dispositivos de las personas indicadas.
+func (s *Server) notifyUsers(kind string, n Notice, users []int64) {
+	if len(users) == 0 {
+		return
+	}
+	q, args, err := sqlx.In("SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id IN (?)", users)
+	if err != nil {
+		s.Log.Error("no se pudo preparar el aviso", "err", err)
+		return
+	}
+	s.notify(kind, n, q, args...)
+}
+
+// notify envía el aviso a las suscripciones que devuelve query, si su tipo está activado.
 // Corre en segundo plano; las suscripciones vencidas se borran.
-func (s *Server) notify(n Notice, except int64) {
-	if s.push == nil {
+func (s *Server) notify(kind string, n Notice, query string, args ...any) {
+	if s.push == nil || !s.noticeEnabled(context.Background(), kind) {
 		return
 	}
 	message, _ := json.Marshal(n)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
+		defer func() {
+			if s.pushDone != nil {
+				s.pushDone()
+			}
+		}()
 		var rows []pushRow
-		if err := s.DB.SelectContext(ctx, &rows, "SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id<>?", except); err != nil {
+		if err := s.DB.SelectContext(ctx, &rows, query, args...); err != nil {
 			s.Log.Error("no se pudieron leer las suscripciones", "err", err)
 			return
 		}
@@ -155,26 +242,102 @@ func (s *Server) notify(n Notice, except int64) {
 			}(row)
 		}
 		wg.Wait()
-		if s.pushDone != nil {
-			s.pushDone()
-		}
 	}()
+}
+
+type roundNoticeInfo struct {
+	Venue     string `db:"venue_name"`
+	Collector string `db:"collector_name"`
+}
+
+func (s *Server) roundNoticeInfo(roundID int64) (roundNoticeInfo, bool) {
+	var r roundNoticeInfo
+	if err := s.DB.Get(&r, "SELECT r.venue_name,u.name collector_name FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.id=?", roundID); err != nil {
+		s.Log.Error("no se pudo preparar el aviso de recepción", "err", err)
+		return r, false
+	}
+	return r, true
+}
+
+// roundCustomers: personas con pedido en la recepción (activo, o cancelado con algo cobrado), salvo except.
+func (s *Server) roundCustomers(roundID, except int64, activeOnly bool) []int64 {
+	q := "SELECT DISTINCT user_id FROM orders WHERE round_id=? AND user_id IS NOT NULL AND user_id<>? AND (status='active'"
+	if !activeOnly {
+		q += " OR paid_amount>0"
+	}
+	var ids []int64
+	if err := s.DB.Select(&ids, q+")", roundID, except); err != nil {
+		s.Log.Error("no se pudieron leer los pedidos para el aviso", "err", err)
+	}
+	return ids
+}
+
+func roundTag(kind string, roundID int64) string {
+	return kind + "-" + strconv.FormatInt(roundID, 10)
 }
 
 // notifyRoundOpened avisa al equipo que hay una recepción nueva.
 func (s *Server) notifyRoundOpened(roundID, openedBy int64) {
-	var r struct {
-		Venue     string `db:"venue_name"`
-		Collector string `db:"collector_name"`
-	}
-	if err := s.DB.Get(&r, "SELECT r.venue_name,u.name collector_name FROM rounds r JOIN users u ON u.id=r.collector_id WHERE r.id=?", roundID); err != nil {
-		s.Log.Error("no se pudo preparar el aviso de recepción", "err", err)
+	r, ok := s.roundNoticeInfo(roundID)
+	if !ok {
 		return
 	}
-	s.notify(Notice{
+	s.notifyAll("round_opened", Notice{
 		Title: "Recepción abierta · " + r.Venue,
 		Body:  "Organiza " + r.Collector + ". Ya podés elegir tu merienda.",
 		URL:   "/",
-		Tag:   "recepcion-" + strconv.FormatInt(roundID, 10),
+		Tag:   roundTag("recepcion", roundID),
 	}, openedBy)
+}
+
+// notifyRoundFinished avisa a quienes pidieron que la recepción se cerró o se canceló.
+func (s *Server) notifyRoundFinished(roundID, by int64, cancelled bool) {
+	r, ok := s.roundNoticeInfo(roundID)
+	if !ok {
+		return
+	}
+	n := Notice{Title: "Recepción cerrada · " + r.Venue, Body: "Ya no se pueden cambiar los pedidos.", URL: roundPath(roundID), Tag: roundTag("recepcion", roundID)}
+	kind := "round_closed"
+	if cancelled {
+		kind = "round_cancelled"
+		n.Title, n.Body = "Recepción cancelada · "+r.Venue, "Se cancelaron los pedidos; lo cobrado se devuelve."
+	}
+	s.notifyUsers(kind, n, s.roundCustomers(roundID, by, !cancelled))
+}
+
+// notifyDeliveryComplete avisa a quienes pidieron que se recibió toda la entrega.
+func (s *Server) notifyDeliveryComplete(roundID, by int64) {
+	r, ok := s.roundNoticeInfo(roundID)
+	if !ok {
+		return
+	}
+	s.notifyUsers("delivery_complete", Notice{
+		Title: "Llegó la merienda · " + r.Venue,
+		Body:  r.Collector + " ya recibió todo el pedido.",
+		URL:   roundPath(roundID),
+		Tag:   roundTag("entrega", roundID),
+	}, s.roundCustomers(roundID, by, true))
+}
+
+// notifyPayment avisa a la persona del pedido que se registró un cobro o una devolución.
+func (s *Server) notifyPayment(roundID, orderID, by, before, after, total int64) {
+	var userID int64
+	if err := s.DB.Get(&userID, "SELECT COALESCE(user_id,0) FROM orders WHERE id=?", orderID); err != nil || userID == 0 || userID == by || before == after {
+		return
+	}
+	r, ok := s.roundNoticeInfo(roundID)
+	if !ok {
+		return
+	}
+	n := Notice{Title: "Pago registrado · " + r.Venue, URL: roundPath(roundID), Tag: roundTag("pago", orderID)}
+	switch {
+	case after < before:
+		n.Title = "Devolución · " + r.Venue
+		n.Body = "Te devolvieron " + Money(before-after) + "."
+	case after >= total:
+		n.Body = "Se registró tu pago de " + Money(after-before) + ". Tu pedido está pagado."
+	default:
+		n.Body = "Se registró tu pago de " + Money(after-before) + ". Saldo: " + Money(total-after) + "."
+	}
+	s.notifyUsers("payment_recorded", n, []int64{userID})
 }

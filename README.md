@@ -25,7 +25,14 @@ Después, desde **Equipo**, el administrador agrega a cada persona con su nombre
 
 ### Avisos en el celular (Web Push)
 
-Cada persona puede tocar **Activar avisos** en el menú para recibir un aviso cuando se abre una recepción nueva (quien la abre no lo recibe). Requisitos:
+Cada persona puede tocar **Activar avisos** en el menú. Se avisa cuando:
+
+- se abre una recepción (a todo el equipo);
+- se cierra o se cancela una recepción (a quienes pidieron);
+- se recibió toda la entrega (a quienes pidieron);
+- se registra un pago o una devolución (a la persona del pedido).
+
+Quien hace la acción no recibe su propio aviso. Los administradores activan o desactivan cada tipo en **Avisos** (`/ajustes/avisos`). Requisitos:
 
 - **HTTPS**: los navegadores solo permiten avisos en un sitio seguro (o en `localhost`). Publicar MeriendaX detrás de un proxy con certificado, por ejemplo Caddy o un túnel.
 - **iPhone y iPad** (iOS 16.4 o posterior): primero hay que instalar la app con *Compartir → Agregar a inicio* y activar los avisos desde ahí. En Android y en computadoras funciona también en el navegador.

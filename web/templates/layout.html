@@ -31,7 +31,8 @@
 <a href="/historial" {{if eq .Nav "history"}}aria-current="page"{{end}}>Historial</a>
 {{if .CanViewCollections}}<a href="/cobranzas" data-tour="nav-collections" {{if eq .Nav "collections"}}aria-current="page"{{end}}>Cobranzas</a>{{end}}
 {{if .User.IsAdmin}}<a href="/catalogo" data-tour="nav-catalog" {{if eq .Nav "maintenance"}}aria-current="page"{{end}}>Catálogo</a>
-<a href="/usuarios" data-tour="nav-team" {{if eq .Nav "users"}}aria-current="page"{{end}}>Equipo</a>{{end}}
+<a href="/usuarios" data-tour="nav-team" {{if eq .Nav "users"}}aria-current="page"{{end}}>Equipo</a>
+<a href="/ajustes/avisos" {{if eq .Nav "notices"}}aria-current="page"{{end}}>Avisos</a>{{end}}
 <div class="rail-foot-mobile">{{template "rail-account" .}}</div>
 </nav>
 <div class="rail-foot">{{template "rail-account" .}}</div>

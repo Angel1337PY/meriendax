@@ -141,6 +141,7 @@ func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	u := CurrentUser(r)
+	var completed bool
 	err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 		round, err := s.RoundByID(r.Context(), tx, id)
 		if err != nil {
@@ -155,6 +156,13 @@ func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
 		lines, err := DeliverySummary(r.Context(), tx, round.ID)
 		if err != nil {
 			return err
+		}
+		if !deliveryComplete(lines) {
+			defer func() {
+				if after, err := DeliverySummary(r.Context(), tx, round.ID); err == nil {
+					completed = deliveryComplete(after)
+				}
+			}()
 		}
 		if r.PostForm.Get("received_mode") == "everything" {
 			// Toda la entrega: cada artículo con lo pedido; si los pedidos cambiaron, se revisa antes.
@@ -219,6 +227,9 @@ func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if completed {
+		s.notifyDeliveryComplete(id, u.ID)
+	}
 	// Vuelve al control conservando la búsqueda y la página.
 	base := "/recepciones/" + strconv.FormatInt(id, 10) + "/entrega"
 	dest := sameOriginReferer(r)
@@ -226,6 +237,16 @@ func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
 		dest = base
 	}
 	return s.saved(w, r, dest+"#delivery-checklist")
+}
+
+// deliveryComplete: hay artículos pedidos y se recibió todo lo pedido de cada uno.
+func deliveryComplete(lines []DeliveryLine) bool {
+	for _, l := range lines {
+		if l.ReceivedQuantity < l.ExpectedQuantity {
+			return false
+		}
+	}
+	return len(lines) > 0
 }
 
 // ---------- Cobranzas ----------
