@@ -31,6 +31,11 @@ type catalogProduct struct {
 	WasUsed bool `db:"was_used"`
 }
 
+// ShortDescription es la descripción sin lo que ya dicen el nombre y la categoría.
+func (p catalogProduct) ShortDescription() string {
+	return shortDescription(p.Name, p.Category, p.Description)
+}
+
 const catalogProductColumns = `p.id,p.venue_id,p.name,p.description,p.category,p.unit_price,p.active,
 	EXISTS(SELECT 1 FROM product_photos f WHERE f.product_id=p.id) has_photo`
 
@@ -82,7 +87,7 @@ func (s *Server) catalogPage(w http.ResponseWriter, r *http.Request) error {
 		args = append(args, data.Search.Q)
 	}
 	var err error
-	if data.Pager, err = s.Paginate(r, &data.Products, q+" ORDER BY sort_key(p.name),p.id", args, 15, "p"); err != nil {
+	if data.Pager, err = s.Paginate(r, &data.Products, q+" ORDER BY p.category='',sort_key(p.category),sort_key(p.name),p.id", args, 15, "p"); err != nil {
 		return err
 	}
 	return s.Render(w, r, "maintenance", "Catálogo", "maintenance", data)

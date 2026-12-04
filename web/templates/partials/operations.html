@@ -5,3 +5,17 @@
 <div class="ledger-state stamps">{{if and $o.Cancelled (ne $o.BadgeClass "cancelled")}}<span class="badge cancelled">Cancelado</span>{{end}}<span class="badge {{$o.BadgeClass}}">{{$o.BadgeLabel}}</span></div>
 <div class="ledger-actions">{{if ne $b 0}}<form method="post" action="/recepciones/{{$o.RoundID}}/pedidos/{{$o.ID}}/pago" hx-target="#main" hx-select="#main" hx-swap="outerHTML show:none">{{template "csrf" $v}}{{range $k, $val := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$val}}">{{end}}<input type="hidden" name="payment_mode" value="paid"><button class="secondary compact">{{if gt $b 0}}Cobrar {{money $b}}{{else}}Devolver {{money (abs $b)}}{{end}}</button></form>{{end}}{{if not $o.Cancelled}}<details><summary>Otro importe</summary>{{template "payment-form" (dict "View" $v "Order" $o "Hidden" .Hidden)}}</details>{{end}}</div>
 </li>{{end}}
+
+{{/* Lista de cobranzas: filtro, búsqueda y comandas. Base es la ruta de la página; Heads muestra el encabezado de cada recepción. */}}
+{{define "collections-list"}}{{$v := .View}}{{$d := .D}}{{$base := .Base}}{{$t := $d.Summary}}
+<div class="list-toolbar">
+{{if ne $t.Open $t.Count}}<nav class="segmented" aria-label="Mostrar"><a href="{{$base}}?status=pending" {{if not $d.ShowAll}}aria-current="page"{{end}}>Con saldo <span class="count">{{$t.Open}}</span></a><a href="{{$base}}?status=all" {{if $d.ShowAll}}aria-current="page"{{end}}>Todos <span class="count">{{$t.Count}}</span></a></nav>{{else}}<h2 class="list-title">Pedidos <span class="count">{{$t.Count}}</span></h2>{{end}}
+<form method="get" action="{{$base}}" class="quick-search" data-search hx-sync="this:replace" hx-get="{{$base}}" hx-trigger="input changed delay:400ms from:find input[name=q], search from:find input[name=q], submit" hx-target="#results" hx-select="#results" hx-swap="outerHTML show:none" hx-replace-url="true"><input type="hidden" name="status" value="{{$d.Status}}"><label class="sr-only" for="search-q">Buscar persona</label><input id="search-q" name="q" type="search" value="{{$d.Q}}" maxlength="100" placeholder="Buscar persona…"><button class="sr-only">Buscar</button></form>
+</div>
+<div id="results">{{if not $d.Orders}}<section class="card empty"><h2>{{if $d.ShowAll}}Sin pedidos para mostrar{{else}}No hay saldos pendientes{{end}}</h2></section>{{else}}
+{{range $d.Groups}}<section class="card ledger">{{if $.Heads}}<header class="ledger-head"><div><a class="ledger-title" href="/recepciones/{{.RoundID}}"><span class="round-number">Recepción {{printf "%03d" .RoundID}}</span> {{.VenueName}}</a><span class="muted">{{datetime .OrderedAt}}</span></div><span class="badge {{.RoundStatus}}">{{if eq .RoundStatus "closed"}}Cerrada{{else if eq .RoundStatus "cancelled"}}Cancelada{{else}}Abierta{{end}}</span></header>{{end}}
+<ul class="ledger-rows">{{range .Orders}}{{template "ops-collection-row" (dict "View" $v "Order" . "Items" (index $d.Items .ID) "Hidden" $d.Hidden)}}{{end}}</ul></section>{{end}}{{end}}
+{{template "pagination" $d.Pager}}</div>{{end}}
+
+{{/* Tira de totales con el mismo orden en toda la aplicación. */}}
+{{define "totals-strip"}}<div class="stats"><div><span>Total</span><strong>{{money .Total}}</strong></div><div><span>Pagado</span><strong>{{money .Paid}}</strong></div><div><span>A cobrar</span><strong {{if .Pending}}class="owed"{{end}}>{{money .Pending}}</strong></div>{{if .Refund}}<div><span>A devolver</span><strong class="refund">{{money .Refund}}</strong></div>{{end}}</div>{{end}}

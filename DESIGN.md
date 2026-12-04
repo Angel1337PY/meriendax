@@ -303,10 +303,16 @@ Hoja troquelada con el número "N.º 012" arriba a la derecha, nombre de la pers
 Una sola hoja dividida en 4 columnas (3 en cobranzas) por reglas discontinuas; etiqueta Label arriba, cifra Numeral abajo; el saldo en carbónico. 2×2 bajo 900px; una columna en cobranzas bajo 700px.
 
 ### Barra de guardado del editor
-Pegada al pie de la hoja, sobre una regla de 2px tinta, con el total en vivo en Barlow Condensed bolígrafo 1.75rem que late al cambiar (escala 1.12 y destello carbónico, 220ms). En celular ocupa una sola franja: los artículos en una línea que se desvanece, el total a 1.375rem y el botón a la derecha.
+Pegada al pie de la hoja, sobre una regla de 2px tinta, con el total en vivo en Barlow Condensed bolígrafo 1.75rem que late al cambiar (escala 1.12 y destello carbónico, 220ms). En celular ocupa una sola franja: "N artículos" (bolígrafo, subrayado) despliega la lista elegida, el total a 1.375rem y el botón a la derecha.
 
 ### Selector de artículos
 Todos los artículos del local en una sola página, agrupados por categoría (campo del catálogo). Las categorías son píldoras en una fila pegajosa bajo la barra; cada grupo lleva su nombre en Barlow Condensed mayúscula con una regla discontinua. Sin categoría: "Otros", al final. La píldora de la categoría a la vista se marca en tinta (`aria-current`) y se desplaza para quedar visible. Las variantes de un mismo sabor (nombre "Base - Tamaño") forman una sola tarjeta a todo el ancho: foto de 11rem a la izquierda, el sabor como título y una fila por tamaño (tamaño, precio, contador); en celular la foto va arriba a 8rem de alto. Las tarjetas simples de una fila se estiran a la misma altura. "Observaciones del pedido" va arriba, junto al buscador. Si la persona no tiene pedido y tiene uno anterior en el mismo local, arriba aparece "Repetir mi último pedido · G. X" con su detalle.
+
+### Tira de totales única
+Siempre en el mismo orden: Total, Pagado, A cobrar, A devolver (esta última solo si hay). Las cobranzas de una recepción viven en su pestaña, con la cabecera de la recepción.
+
+### Entrega
+Sin sello mientras no se recibió nada de un artículo; "Faltan N" cuando la entrega es parcial y COMPLETO en verde al terminar. La franja de progreso dice "N de M recibidas".
 
 ### Avisos
 Los avisos de éxito flotan: abajo a la derecha en escritorio y arriba, bajo la barra, en celular (26rem máx.), sin empujar el contenido ni tapar la tira de totales. Los errores quedan en la página, pegajosos arriba. Las notas informativas que no son resultado de una acción (pedido anterior cancelado) usan el aviso neutro en hoja con regla, nunca el verde de éxito.

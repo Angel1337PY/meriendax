@@ -498,12 +498,16 @@ func (d *EditorData) RepeatTotal() int64 {
 // ShortDescription deja de la descripción lo que suma algo al nombre: sin la categoría,
 // sin notas del menú importado ("… del menú", "… en el menú") y sin partes cuyas palabras ya están en el nombre.
 func (p PickerProduct) ShortDescription() string {
-	name := " " + strings.NewReplacer("-", " ", "·", " ").Replace(db.SortKey(p.DisplayName)) + " "
+	return shortDescription(p.DisplayName, p.Category, p.Description)
+}
+
+func shortDescription(displayName, category, description string) string {
+	name := " " + strings.NewReplacer("-", " ", "·", " ").Replace(db.SortKey(displayName)) + " "
 	var keep []string
-	for i, part := range strings.Split(p.Description, " · ") {
+	for i, part := range strings.Split(description, " · ") {
 		part = strings.TrimSpace(part)
 		key := db.SortKey(part)
-		if part == "" || (i == 0 && part == p.Category) || strings.Contains(key, "del menu") || strings.Contains(key, "en el menu") {
+		if part == "" || (i == 0 && part == category) || strings.Contains(key, "del menu") || strings.Contains(key, "en el menu") {
 			continue
 		}
 		redundant := true

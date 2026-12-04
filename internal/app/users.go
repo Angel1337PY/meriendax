@@ -16,6 +16,7 @@ func (s *Server) routesUsers(mux *http.ServeMux) {
 	mux.HandleFunc("POST /usuarios", s.RequireAdmin(usersForbidden, s.addPerson))
 	mux.HandleFunc("POST /usuarios/{id}/rol", s.RequireAdmin(usersForbidden, s.userAction("role")))
 	mux.HandleFunc("POST /usuarios/{id}/contrasena", s.RequireAdmin(usersForbidden, s.userAction("password")))
+	mux.HandleFunc("POST /usuarios/{id}/nombre", s.RequireAdmin(usersForbidden, s.userAction("name")))
 	mux.HandleFunc("POST /usuarios/{id}/eliminar", s.RequireAdmin(usersForbidden, s.userAction("delete")))
 }
 
@@ -93,6 +94,20 @@ func (s *Server) userAction(action string) HandlerFunc {
 				return n, tx.GetContext(r.Context(), &n, "SELECT COUNT(*) FROM users WHERE is_admin=1")
 			}
 			switch action {
+			case "name":
+				name, err := FormText(r, "name", 80, true)
+				if err != nil {
+					return err
+				}
+				if !validPersonName(name) {
+					return Fail("Revisá el nombre.")
+				}
+				var exists int
+				if tx.GetContext(r.Context(), &exists, "SELECT 1 FROM users WHERE name=? AND id<>?", name, targetID) == nil {
+					return Fail("Ese nombre ya está en el equipo.")
+				}
+				_, err = tx.ExecContext(r.Context(), "UPDATE users SET name=? WHERE id=?", name, targetID)
+				return err
 			case "role":
 				admin, err := FormInt(r, "is_admin", 0, 1)
 				if err != nil {

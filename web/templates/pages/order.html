@@ -1,5 +1,5 @@
 {{define "content"}}{{$d := .Data}}{{if not $d.Open}}<a class="back-link" href="/historial">Historial</a>{{end}}
 {{template "order-heading" .}}{{template "order-tabs" .}}
-{{$t := $d.Totals}}<div class="stats"><div><span>Total</span><strong>{{money $t.Total}}</strong></div><div><span>Pagado</span><strong>{{money $t.Paid}}</strong></div><div><span>A cobrar</span><strong {{if $t.Pending}}class="owed"{{end}}>{{money $t.Pending}}</strong></div>{{if $t.Refund}}<div><span>A devolver</span><strong class="refund">{{money $t.Refund}}</strong></div>{{end}}</div>
+{{template "totals-strip" $d.Totals}}
 {{template "rounds-order-list" .}}
 {{template "order-danger" .}}{{end}}

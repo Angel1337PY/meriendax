@@ -53,6 +53,12 @@ function renderOrder(form) {
     li.append(qty, ' ' + l.name);
     return li;
   }));
+  const units = chosen.reduce((sum, l) => sum + l.qty, 0);
+  const count = form.querySelector('[data-order-count]');
+  if (count) {
+    count.textContent = units === 1 ? '1 artículo' : units + ' artículos';
+    count.hidden = units === 0;
+  }
   // Sin pedido guardado y sin artículos elegidos no hay nada que guardar.
   const save = form.querySelector('button[name="save_destination"]');
   if (save) save.disabled = chosen.length === 0 && JSON.parse(savedEl.dataset.savedLines || '[]').length === 0;
@@ -66,6 +72,14 @@ function renderOrder(form) {
   }
   unsavedOrder = Object.keys(draft).length > 0 || form.dataset.notesChanged === '1';
 }
+
+document.addEventListener('click', e => {
+  const count = e.target.closest('[data-order-count]');
+  if (!count) return;
+  const open = count.getAttribute('aria-expanded') !== 'true';
+  count.setAttribute('aria-expanded', String(open));
+  count.closest('.editor-save')?.classList.toggle('expanded', open);
+});
 
 function rememberQuantity(input) {
   const form = input.form, card = input.closest('[data-product-id]');
@@ -329,7 +343,8 @@ function showStep() {
   root.querySelector('[data-tour-next]').textContent = last ? 'Empezar' : 'Siguiente';
   root.querySelector('[data-tour-skip]').hidden = last;
 
-  const target = visibleTarget(step.dataset.target);
+  // Si el destino está oculto (en celular, dentro del menú), se señala el botón Menú.
+  const target = visibleTarget(step.dataset.target) || visibleTarget(step.dataset.fallback);
   card.classList.remove('is-floating', 'at-top');
   if (!target) {
     ring.classList.remove('is-on');

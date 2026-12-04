@@ -136,7 +136,7 @@ func TestRoundsLifecycle(t *testing.T) {
 	roundsExpect(t, a.roundsInt("SELECT unit_price FROM order_items WHERE order_id=2") == 5000, "conserva el precio histórico")
 
 	res = roundsOK(admin, "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"paid"}, "payment_method": {"Transferencia"}, "return_to": {"collections"}, "collection_round": {"1"}, "collection_status": {"pending"}})
-	roundsExpect(t, res.Location == "/cobranzas?status=pending&round=1" && a.roundsInt("SELECT paid_amount FROM orders WHERE id=2") == 10000, "pagado exacto vuelve a cobranzas: "+res.Location)
+	roundsExpect(t, res.Location == "/recepciones/1/cobranzas?status=pending" && a.roundsInt("SELECT paid_amount FROM orders WHERE id=2") == 10000, "pagado exacto vuelve a cobranzas: "+res.Location)
 	roundsExpect(t, !strings.Contains(person.get("/").Body, `id="my-pending-orders"`), "sin deuda al pagar")
 	roundsOK(admin, "/recepciones/1/pedidos/2/pago", url.Values{"payment_mode": {"pending"}})
 	roundsExpect(t, a.roundsInt("SELECT paid_amount FROM orders WHERE id=2") == 0, "marcar pendiente")
@@ -244,7 +244,7 @@ func TestRoundsClosedPayments(t *testing.T) {
 	roundsOK(other, "/recepciones/2/cerrar", nil)
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/2", "/recepciones/2/pedidos/1/pago", url.Values{"payment_mode": {"pending"}}), "Pedido inexistente") && paid(1) == 4000, "no mezcla pedidos de otra recepción")
 	res := roundsOK(admin, "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"pending"}, "return_to": {"collections"}, "collection_round": {"1"}, "collection_status": {"all"}})
-	roundsExpect(t, res.Location == "/cobranzas?status=all&round=1" && paid(1) == 0, "conserva filtro y recepción al volver a cobranzas")
+	roundsExpect(t, res.Location == "/recepciones/1/cobranzas?status=all" && paid(1) == 0, "conserva filtro y recepción al volver a cobranzas")
 
 	a.S.DB.Exec("UPDATE users SET is_admin=0 WHERE id=4")
 	roundsExpect(t, !strings.Contains(admin.get("/recepciones/1").Body, "Registrar pago"), "revocar administración retira controles de pago")

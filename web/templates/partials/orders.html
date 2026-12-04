@@ -5,11 +5,11 @@
 
 {{/* Pestañas de una recepción. Recibe la View; .Screen marca la pestaña activa y .Data.EditID el pedido en edición. */}}
 {{define "order-tabs"}}{{$c := .Data}}{{$r := $c.Round}}<nav class="section-nav" aria-label="Secciones del pedido">
-<a href="/recepciones/{{$r.ID}}" {{if eq .Screen "order"}}aria-current="page"{{end}}>Pedidos<span class="tab-long"> del equipo</span></a>
+<a href="/recepciones/{{$r.ID}}" {{if or (eq .Screen "order") (eq .Screen "guest-review") (eq .Screen "guest-edit")}}aria-current="page"{{end}}>Pedidos<span class="tab-long"> del equipo</span></a>
 <a href="/recepciones/{{$r.ID}}/resumen" {{if eq .Screen "summary"}}aria-current="page"{{end}}>Resumen<span class="tab-long"> de artículos</span></a>
 {{if $c.Open}}<a href="/recepciones/{{$r.ID}}/personas/{{.User.ID}}" {{if and (eq .Screen "edit") (eq $c.EditID .User.ID)}}aria-current="page"{{end}}>Mi pedido</a>{{end}}
 {{if or $c.Collector .User.IsAdmin}}<a href="/recepciones/{{$r.ID}}/entrega" {{if eq .Screen "delivery"}}aria-current="page"{{end}}>Entrega</a>{{end}}
-{{if or $c.Collector $c.CanRecordPayments}}<a href="/cobranzas?round={{$r.ID}}">Cobranzas</a>{{end}}
+{{if or $c.Collector $c.CanRecordPayments}}<a href="/recepciones/{{$r.ID}}/cobranzas" {{if eq .Screen "round-collections"}}aria-current="page"{{end}}>Cobranzas</a>{{end}}
 </nav>{{end}}
 
 {{/* Selector de artículos con cantidades. Recibe *EditorData. Debe ir dentro de un <form class="order-form">. */}}
@@ -27,7 +27,7 @@
 {{/* Botones − y + con la cantidad de un artículo del selector. Recibe un PickerProduct. */}}
 {{define "picker-stepper"}}<div class="stepper"><button type="button" class="step" data-step="-1" aria-label="Quitar uno de {{.DisplayName}}">−</button><input aria-label="Cantidad de {{.DisplayName}}" type="number" inputmode="numeric" name="quantity[{{.ID}}]" value="{{.SavedQuantity}}" min="0" max="999" step="1" data-price="{{.OrderPrice}}" data-original-quantity="{{.SavedQuantity}}" required><button type="button" class="step" data-step="1" aria-label="Agregar uno de {{.DisplayName}}">+</button></div>{{end}}
 
-{{define "order-draft"}}<div class="order-draft"><ul class="order-lines" data-order-lines>{{range .Saved}}<li><span class="qty">{{.Qty}} ×</span> {{.Name}}</li>{{end}}</ul><strong class="order-draft-total">Total <output id="order-total">{{money .BaseTotal}}</output></strong></div>
+{{define "order-draft"}}<div class="order-draft"><button type="button" class="order-count" data-order-count aria-expanded="false" aria-controls="order-lines"></button><ul class="order-lines" id="order-lines" data-order-lines>{{range .Saved}}<li><span class="qty">{{.Qty}} ×</span> {{.Name}}</li>{{end}}</ul><strong class="order-draft-total">Total <output id="order-total">{{money .BaseTotal}}</output></strong></div>
 <div data-draft-inputs hidden data-saved-lines="{{json .Saved}}"></div>{{end}}
 
 {{/* Mis pedidos pendientes. Recibe dict: View, P (*PendingData). */}}

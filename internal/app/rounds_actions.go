@@ -495,7 +495,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 		}
 		dest := "/cobranzas?status=" + status
 		if n, err := ParseInt(r.PostForm.Get("collection_round"), 1, 1<<62); err == nil {
-			dest += "&round=" + strconv.FormatInt(n, 10)
+			dest = roundPath(n) + "/cobranzas?status=" + status
 		}
 		return s.done(w, r, msg, dest)
 	}

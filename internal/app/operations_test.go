@@ -143,13 +143,13 @@ func TestOpsDelivery(t *testing.T) {
 	}
 
 	page := collector.get(base)
-	mustContain(t, page.Body, "Artículos de la entrega", "Recepción abierta", "0 de 5 unidades recibidas", `id="delivery-checklist"`, `aria-current="page">Entrega`)
+	mustContain(t, page.Body, "Artículos de la entrega", "0 de 5 recibidas", `id="delivery-checklist"`, `aria-current="page">Entrega`)
 	res = receive(collector, url.Values{"product_id": {"1"}, "expected_quantity": {"4"}, "received_mode": {"quantity"}, "received_quantity": {"1"}})
 	if res.Code != 303 || res.Location != base+"#delivery-checklist" || received() != 1 {
 		t.Fatalf("entrega parcial: %d %s %d", res.Code, res.Location, received())
 	}
 	page = collector.follow(res)
-	mustContain(t, page.Body, "Cambios guardados.", "Faltan 3", "1 de 5 unidades recibidas", "Recibir toda la entrega")
+	mustContain(t, page.Body, "Cambios guardados.", "Faltan 3", "1 de 5 recibidas", "Recibir toda la entrega")
 
 	// Con búsqueda, vuelve a la misma vista.
 	collector.get(base + "?q=empanada")
@@ -172,7 +172,7 @@ func TestOpsDelivery(t *testing.T) {
 	}
 	receive(collector, url.Values{"product_id": {"1"}, "expected_quantity": {"5"}, "received_mode": {"all"}})
 	receive(collector, url.Values{"product_id": {"2"}, "expected_quantity": {"1"}, "received_mode": {"all"}})
-	mustContain(t, collector.get(base).Body, "Entrega completa", "6 de 6 unidades recibidas", "Completo")
+	mustContain(t, collector.get(base).Body, "Entrega completa", "6 de 6 recibidas", "Completo")
 
 	// Búsqueda flexible por nombre.
 	page = collector.get(base + "?q=" + url.QueryEscape(" A\tC A I CON FRUTAS "))
@@ -222,13 +222,13 @@ func TestOpsCollections(t *testing.T) {
 	r3 := a.opsRound(collectorID, "cancelled")
 	a.opsOrder(r3, personID, "", "active", 0, opsItem{1, "Empanada de jamón", 5000, 4})
 
-	res := collector.get("/cobranzas?round=" + itoa(r1))
+	res := collector.get("/recepciones/" + itoa(r1) + "/cobranzas")
 	if res.Code != 200 {
 		t.Fatalf("cobranzas del organizador: %d", res.Code)
 	}
 	b := res.Body
-	mustContain(t, b, "Control de cobranzas", "Participante", "Jo el Pérez", "Parcial", "Pendiente", "Cerrada",
-		`2 ×</span> Empanada de jamón`, "G. 12.000", "G. 13.000", `Con saldo <span class="count">2</span>`, `Todos <span class="count">3</span>`, "Ver todos mis pedidos organizados",
+	mustContain(t, b, "Participante", "Jo el Pérez", "Parcial", "Pendiente", "Cerrada",
+		`2 ×</span> Empanada de jamón`, "G. 12.000", "G. 13.000", `Con saldo <span class="count">2</span>`, `Todos <span class="count">3</span>`,
 		`name="return_to" value="collections"`, `name="collection_round" value="`+itoa(r1)+`"`, `name="collection_status" value="pending"`,
 		`action="/recepciones/`+itoa(r1)+`/pedidos/`+itoa(partial)+`/pago"`)
 	mustNotContain(t, b, "<strong>Organizador</strong>", "Cancelado</strong>")
@@ -254,7 +254,7 @@ func TestOpsCollections(t *testing.T) {
 	mustContain(t, b, "Control de cobranzas", roundMark(r1), roundMark(r2))
 	mustNotContain(t, b, roundMark(r3))
 	b = admin.get("/cobranzas?round=" + itoa(r1)).Body
-	mustContain(t, b, "Ver todos los pedidos")
+	mustContain(t, b, `aria-current="page">Cobranzas`)
 
 	// Pagado de más: queda a devolver, sin signo menos.
 	a.S.DB.MustExec("UPDATE orders SET paid_amount=12000 WHERE id=?", partial)
@@ -446,6 +446,6 @@ func TestOpsDeliveryEverything(t *testing.T) {
 	mustContain(t, collector.follow(res).Body, "Los pedidos cambiaron.")
 	collector.get(base)
 	res = collector.post(base, url.Values{"received_mode": {"everything"}, "expected_total": {"3"}})
-	mustContain(t, collector.follow(res).Body, "Entrega completa", "3 de 3 unidades recibidas")
+	mustContain(t, collector.follow(res).Body, "Entrega completa", "3 de 3 recibidas")
 	mustNotContain(t, collector.get(base).Body, "Recibir toda la entrega")
 }

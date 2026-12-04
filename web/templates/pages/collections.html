@@ -1,11 +1,3 @@
-{{define "content"}}{{$v := .}}{{$d := .Data}}<div class="page-heading"><h1>Control de cobranzas</h1></div>
-{{$t := $d.Summary}}<div class="collection-stats"><div><span>A cobrar</span><strong {{if $t.Pending}}class="owed"{{end}}>{{money $t.Pending}}</strong></div>{{if $t.Refund}}<div><span>A devolver</span><strong class="refund">{{money $t.Refund}}</strong></div>{{end}}<div><span>Pagado</span><strong>{{money $t.Paid}}</strong></div></div>
-<div class="list-toolbar">
-<nav class="segmented" aria-label="Mostrar"><a href="/cobranzas?status=pending{{if $d.Round}}&round={{$d.Round}}{{end}}" {{if not $d.ShowAll}}aria-current="page"{{end}}>Con saldo <span class="count">{{$t.Open}}</span></a><a href="/cobranzas?status=all{{if $d.Round}}&round={{$d.Round}}{{end}}" {{if $d.ShowAll}}aria-current="page"{{end}}>Todos <span class="count">{{$t.Count}}</span></a></nav>
-<form method="get" action="/cobranzas" class="quick-search" data-search hx-sync="this:replace" hx-get="/cobranzas" hx-trigger="input changed delay:400ms from:find input[name=q], search from:find input[name=q], submit" hx-target="#results" hx-select="#results" hx-swap="outerHTML show:none" hx-replace-url="true">{{if $d.Round}}<input type="hidden" name="round" value="{{$d.Round}}">{{end}}<input type="hidden" name="status" value="{{$d.Status}}"><label class="sr-only" for="search-q">Buscar persona</label><input id="search-q" name="q" type="search" value="{{$d.Q}}" maxlength="100" placeholder="Buscar persona…"><button class="sr-only">Buscar</button></form>
-</div>
-<div id="results">{{if $d.Round}}<p class="filter-note">Solo la recepción {{printf "%03d" $d.Round}} · <a href="{{$d.AllURL}}">{{if .User.IsAdmin}}Ver todos los pedidos{{else}}Ver todos mis pedidos organizados{{end}}</a></p>{{end}}
-{{if not $d.Orders}}<section class="card empty"><h2>{{if $d.ShowAll}}Sin pedidos para mostrar{{else}}No hay saldos pendientes{{end}}</h2></section>{{else}}
-{{range $d.Groups}}<section class="card ledger"><header class="ledger-head"><div><a class="ledger-title" href="/recepciones/{{.RoundID}}"><span class="round-number">Recepción {{printf "%03d" .RoundID}}</span> {{.VenueName}}</a><span class="muted">{{datetime .OrderedAt}}</span></div><span class="badge {{.RoundStatus}}">{{if eq .RoundStatus "closed"}}Cerrada{{else if eq .RoundStatus "cancelled"}}Cancelada{{else}}Abierta{{end}}</span></header>
-<ul class="ledger-rows">{{range .Orders}}{{template "ops-collection-row" (dict "View" $v "Order" . "Items" (index $d.Items .ID) "Hidden" $d.Hidden)}}{{end}}</ul></section>{{end}}{{end}}
-{{template "pagination" $d.Pager}}</div>{{end}}
+{{define "content"}}{{$d := .Data}}<div class="page-heading"><h1>Control de cobranzas</h1></div>
+{{template "totals-strip" $d.Summary}}
+{{template "collections-list" (dict "View" . "D" $d "Base" "/cobranzas" "Heads" true)}}{{end}}

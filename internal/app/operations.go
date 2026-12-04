@@ -18,6 +18,7 @@ func (s *Server) routesOperations(mux *http.ServeMux) {
 	mux.HandleFunc("GET /recepciones/{id}/entrega", s.RequireUser(s.deliveryPage))
 	mux.HandleFunc("POST /recepciones/{id}/entrega", s.RequireUser(s.receiveDelivery))
 	mux.HandleFunc("GET /cobranzas", s.RequireUser(s.collectionsPage))
+	mux.HandleFunc("GET /recepciones/{id}/cobranzas", s.RequireUser(s.roundCollectionsPage))
 	mux.HandleFunc("GET /pendientes", s.RequireUser(s.pendingPage))
 }
 
@@ -239,7 +240,6 @@ type opsCollectionsData struct {
 	Summary BillingTotals
 	Hidden  map[string]string
 	Groups  []opsCollectionGroup
-	AllURL  string // cobranzas sin el filtro de recepción
 	Status  string // pending o all
 }
 
@@ -252,28 +252,62 @@ type opsCollectionGroup struct {
 	Orders      []BillingOrder
 }
 
+// roundCollectionsData son las cobranzas de una recepción, dentro de sus pestañas.
+type roundCollectionsData struct {
+	*OrderContext
+	C *opsCollectionsData
+}
+
 func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
+	return s.renderCollections(w, r, QueryID(r, "round", 0))
+}
+
+func (s *Server) roundCollectionsPage(w http.ResponseWriter, r *http.Request) error {
+	id, err := PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	return s.renderCollections(w, r, id)
+}
+
+// renderCollections muestra todas las cobranzas o, con round, las de esa recepción con su cabecera y pestañas.
+func (s *Server) renderCollections(w http.ResponseWriter, r *http.Request, round int64) error {
+	d, err := s.loadCollections(r, round)
+	if err != nil {
+		return err
+	}
+	if round == 0 {
+		return s.Render(w, r, "collections", "Control de cobranzas", "collections", d)
+	}
+	rd, err := s.RoundByID(r.Context(), s.DB, round)
+	if err != nil {
+		return err
+	}
+	return s.Render(w, r, "round-collections", "Cobranzas", "round-collections", &roundCollectionsData{OrderContext: NewOrderContext(CurrentUser(r), rd), C: d})
+}
+
+func (s *Server) loadCollections(r *http.Request, round int64) (*opsCollectionsData, error) {
 	u := CurrentUser(r)
 	ctx := r.Context()
 	if !s.canViewCollections(r, u) {
-		return forbidden("El control de cobranzas está disponible para el organizador de pedidos y los administradores.")
+		return nil, forbidden("El control de cobranzas está disponible para el organizador de pedidos y los administradores.")
 	}
-	d := &opsCollectionsData{Round: QueryID(r, "round", 0), ShowAll: QueryText(r, "status") == "all", Q: QueryText(r, "q")}
+	d := &opsCollectionsData{Round: round, ShowAll: QueryText(r, "status") == "all", Q: QueryText(r, "q")}
 	var one int
 	if d.Round > 0 && !u.IsAdmin {
 		err := s.DB.GetContext(ctx, &one, "SELECT 1 FROM rounds WHERE id=? AND collector_id=?", d.Round, u.ID)
 		if db.IsNoRows(err) {
-			return forbidden("Solo podés consultar cobranzas de los pedidos que organizaste.")
+			return nil, forbidden("Solo podés consultar cobranzas de los pedidos que organizaste.")
 		} else if err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if d.Round > 0 {
 		err := s.DB.GetContext(ctx, &one, "SELECT 1 FROM rounds WHERE id=?", d.Round)
 		if db.IsNoRows(err) {
-			return notFound("Pedido inexistente.")
+			return nil, notFound("Pedido inexistente.")
 		} else if err != nil {
-			return err
+			return nil, err
 		}
 	}
 	scope := "collector"
@@ -297,17 +331,17 @@ func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
 	}
 	var err error
 	if d.Pager, err = s.Paginate(r, &d.Orders, filtered+" ORDER BY ordered_at DESC,round_id DESC,name,id", args, 15, "p"); err != nil {
-		return err
+		return nil, err
 	}
 	ids := make([]int64, len(d.Orders))
 	for i, o := range d.Orders {
 		ids[i] = o.ID
 	}
 	if d.Items, err = s.LoadItems(ctx, ids); err != nil {
-		return err
+		return nil, err
 	}
 	if d.Summary, err = s.LoadBillingTotals(ctx, scope, u.ID, d.Round); err != nil {
-		return err
+		return nil, err
 	}
 	status := "pending"
 	if d.ShowAll {
@@ -315,7 +349,6 @@ func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
 	}
 	d.Hidden = map[string]string{"return_to": "collections", "collection_round": strconv.FormatInt(d.Round, 10), "collection_status": status}
 	d.Status = status
-	d.AllURL = "/cobranzas?status=" + status
 	for _, o := range d.Orders {
 		if n := len(d.Groups); n == 0 || d.Groups[n-1].RoundID != o.RoundID {
 			d.Groups = append(d.Groups, opsCollectionGroup{RoundID: o.RoundID, VenueName: o.VenueName, OrderedAt: o.OrderedAt, RoundStatus: o.RoundStatus})
@@ -323,7 +356,7 @@ func (s *Server) collectionsPage(w http.ResponseWriter, r *http.Request) error {
 		g := &d.Groups[len(d.Groups)-1]
 		g.Orders = append(g.Orders, o)
 	}
-	return s.Render(w, r, "collections", "Control de cobranzas", "collections", d)
+	return d, nil
 }
 
 // ---------- Pendientes ----------

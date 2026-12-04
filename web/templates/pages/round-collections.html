@@ -1,0 +1,4 @@
+{{define "content"}}{{$d := .Data}}{{if not $d.Open}}<a class="back-link" href="/historial">Historial</a>{{end}}
+{{template "order-heading" .}}{{template "order-tabs" .}}
+{{template "totals-strip" $d.C.Summary}}
+{{template "collections-list" (dict "View" . "D" $d.C "Base" (printf "/recepciones/%d/cobranzas" $d.Round.ID) "Heads" false)}}{{end}}

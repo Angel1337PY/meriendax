@@ -146,6 +146,8 @@ type guestReviewData struct {
 	GuestOrder    *Order
 	SuggestedName string
 	LinkedName    string
+	Items         []OrderItem
+	Total         int64
 	ApproveUserID int64
 	Search        Search
 	People        []guestPerson
@@ -190,6 +192,23 @@ func (s *Server) guestReviewPage(w http.ResponseWriter, r *http.Request) error {
 		d.ApproveUserID = *order.UserID
 	case order.GuestSuggestedUserID != nil:
 		d.ApproveUserID = *order.GuestSuggestedUserID
+	default:
+		// Sin sugerencia por dispositivo: si el nombre escrito coincide con una sola persona, se propone esa.
+		var matches []guestPerson
+		if order.GuestName != "" {
+			if err := s.DB.SelectContext(ctx, &matches, "SELECT id,name FROM users WHERE approval_status='approved' AND (search_contains(name,?)=1 OR search_contains(?,name)=1) LIMIT 2", order.GuestName, order.GuestName); err != nil {
+				return err
+			}
+		}
+		if len(matches) == 1 {
+			d.ApproveUserID, d.SuggestedName = matches[0].ID, matches[0].Name
+		}
+	}
+	if err := s.DB.SelectContext(ctx, &d.Items, "SELECT * FROM order_items WHERE order_id=? ORDER BY id", order.ID); err != nil {
+		return err
+	}
+	for _, it := range d.Items {
+		d.Total += it.Quantity * it.UnitPrice
 	}
 	q := "SELECT id,name FROM users WHERE approval_status='approved'"
 	var args []any
