@@ -88,7 +88,7 @@ components:
     backgroundColor: "{colors.carbon}"
     textColor: "{colors.sheet}"
     rounded: "{rounded.control}"
-    padding: "11px 16px"
+    padding: "8px 14px"
   button-primary-hover:
     backgroundColor: "{colors.carbon-dark}"
     textColor: "{colors.sheet}"
@@ -96,15 +96,15 @@ components:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
-    padding: "11px 16px"
+    padding: "8px 14px"
   button-danger:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.carbon-dark}"
     rounded: "{rounded.control}"
-    padding: "11px 16px"
+    padding: "8px 14px"
   button-compact:
     rounded: "{rounded.control}"
-    padding: "7px 12px"
+    padding: "5px 10px"
   input:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.ink}"
@@ -248,7 +248,7 @@ Profundidad de papel apilado: sombras cortas, frías, teñidas de tinta (rgb 30 
 ### Shadow Vocabulary
 - **Hoja apoyada** (`0 1px 1px rgb(30 42 74 / .04), 0 8px 18px -14px rgb(30 42 74 / .35)`): tarjetas.
 - **Comanda apoyada** (`0 1px 1px rgb(30 42 74 / .05), 0 10px 18px -14px rgb(30 42 74 / .4)`): comandas del talonario.
-- **Tinta del botón** (`0 3px 8px -3px rgb(162 13 37 / .45)`): solo el botón primario.
+- **Canto de tecla** (`inset 0 -2px 0`, tinta al 16%, negro al 28% en el primario): el borde inferior de los botones, que desaparece al pulsar.
 - **Superposición** (`0 18px 40px -12px rgb(14 20 38 / .6)` y `0 24px 48px -16px rgb(14 20 38 / .55)`): menú móvil y tarjeta del tutorial.
 
 ### Named Rules
@@ -256,20 +256,21 @@ Profundidad de papel apilado: sombras cortas, frías, teñidas de tinta (rgb 30 
 
 ## Shapes
 
-Esquinas apenas suavizadas (4px sellos, 6px controles, 8px hojas, 10px superposiciones). La silueta propia es el **troquel**: el borde superior de comandas, hojas de recepción y tarjeta del tutorial es una fila de semicírculos recortados (radio 4–4.5px cada 14–16px) dibujada con un gradiente radial (más marcada en la hoja de recepción: radio 6px cada 18px), con las esquinas superiores rectas y solo las inferiores redondeadas. Los bordes discontinuos (1px dashed) marcan subdivisiones de una misma hoja: líneas de comanda, columnas de la tira de totales, bloques incrustados. Las reglas gruesas de 2px tinta cierran encabezados de tabla, la cabecera de artículos y la base de las pestañas.
+Esquinas apenas suavizadas (4px sellos y botones, 6px campos, 8px hojas, 10px superposiciones). La silueta propia es el **troquel**: el borde superior de comandas, hojas de recepción y tarjeta del tutorial es una fila de semicírculos recortados (radio 4–4.5px cada 14–16px) dibujada con un gradiente radial (más marcada en la hoja de recepción: radio 6px cada 18px), con las esquinas superiores rectas y solo las inferiores redondeadas. Los bordes discontinuos (1px dashed) marcan subdivisiones de una misma hoja: líneas de comanda, columnas de la tira de totales, bloques incrustados. Las reglas gruesas de 2px tinta cierran encabezados de tabla, la cabecera de artículos y la base de las pestañas.
 
 ## Components
 
 ### Buttons
-Tácticos y sobrios, de mostrador.
-- **Shape:** esquinas suaves (6px), borde de 1px, peso 600 a 0.9375rem.
-- **Primary:** fondo rojo carbónico, texto blanco, sombra de tinta; hover a carbónico profundo.
-- **Secondary:** blanco con borde y texto azul tinta; hover a papel tibio (#f4f2ec).
-- **Danger:** blanco, borde rosado (#e2a9b2), texto carbónico profundo; hover rosa pálido.
+Teclas de caja registradora: compactas y con canto.
+- **Shape:** radio 4px, borde de 1px, peso 600 a 0.875rem, 8px 14px (unos 32px de alto); canto inferior interno de 2px.
+- **Primary:** fondo rojo carbónico con borde carbónico profundo, texto blanco, canto oscuro; hover a carbónico profundo.
+- **Secondary:** papel claro (#fffdf8) con borde y texto azul tinta; hover a papel.
+- **Danger:** papel claro, borde carbónico al 55%, texto carbónico profundo, canto rosado; hover rosa pálido.
 - **Link:** sin caja, texto azul bolígrafo subrayado (offset 3px).
-- **Compact:** 7px 12px a 0.875rem, para paginación, tutorial y menú.
-- **Hover / Focus / Active:** transición de 150ms en fondo y sombra; al presionar baja 1px; foco global con contorno de 3px azul bolígrafo a 2px de distancia.
-- **Disabled:** papel apagado (#ece8de), borde #d4cdbd, texto grafito, sin sombra.
+- **Compact:** 5px 10px a 0.8125rem (unos 26px), para las acciones de cada comanda, paginación, tutorial y menú.
+- **Hover / Focus / Active:** transición de 120ms; al pulsar baja 1px y pierde el canto; foco global con contorno de 3px azul bolígrafo a 2px de distancia.
+- **Celular:** todo botón mide al menos 40px de alto; los de una ventana modal, 44px a 0.9375rem.
+- **Disabled:** papel apagado (#ece8de), borde #d4cdbd, texto grafito, sin canto.
 
 ### Chips (sellos de estado)
 - **Style:** Barlow Condensed 700 mayúscula, borde de 2px del color actual, radio 4px, fondo blanco al 60%, rotado -3deg.
