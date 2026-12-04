@@ -100,3 +100,20 @@ func TestValidate(t *testing.T) {
 		t.Fatal("solo se aceptan destinos https")
 	}
 }
+
+func TestKnownService(t *testing.T) {
+	for endpoint, want := range map[string]bool{
+		"https://fcm.googleapis.com/fcm/send/abc":                true,
+		"https://updates.push.services.mozilla.com/wpush/v2/abc": true,
+		"https://web.push.apple.com/QGx":                         true,
+		"https://wns2-bn3p.notify.windows.com/w/?token=abc":      true,
+		"https://example.com/push":                               false,
+		"https://fcm.googleapis.com.evil.example/push":           false,
+		"https://192.168.1.10/push":                              false,
+		"https://notfcm.googleapis.com.example/push":             false,
+	} {
+		if got := KnownService(endpoint); got != want {
+			t.Errorf("KnownService(%q) = %v", endpoint, got)
+		}
+	}
+}

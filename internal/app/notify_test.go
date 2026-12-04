@@ -100,3 +100,15 @@ func TestNotifyRoundOpened(t *testing.T) {
 		t.Fatal("la suscripción debe borrarse al desactivar")
 	}
 }
+
+func TestPushRejectsUnknownServices(t *testing.T) {
+	a := newTestApp(t)
+	a.S.pushAnyHost = false
+	ana := a.login("Ana", false)
+	if res := ana.postJSON("/avisos", notifySubscription(t, "https://192.168.1.10/push")); res.Code != http.StatusBadRequest {
+		t.Fatalf("un destino que no es un servicio de avisos debe rechazarse: %d", res.Code)
+	}
+	if res := ana.postJSON("/avisos", notifySubscription(t, "https://fcm.googleapis.com/fcm/send/abc")); res.Code != http.StatusNoContent {
+		t.Fatalf("un servicio de avisos conocido debe aceptarse: %d", res.Code)
+	}
+}

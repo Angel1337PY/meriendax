@@ -83,7 +83,7 @@ func (s *Server) subscribePush(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sub, err := readSubscription(r)
-	if err != nil {
+	if err != nil || !(s.pushAnyHost || push.KnownService(sub.Endpoint)) {
 		http.Error(w, "Suscripción inválida.", http.StatusBadRequest)
 		return
 	}
@@ -345,7 +345,8 @@ func (s *Server) notifyDeliveryComplete(roundID, by int64) {
 }
 
 // notifyPayment avisa a la persona del pedido que se registró un cobro o una devolución.
-func (s *Server) notifyPayment(roundID, orderID, by, before, after, total int64) {
+// Con undo, el cobro anterior se deshizo: el aviso corrige (y reemplaza) el que había llegado.
+func (s *Server) notifyPayment(roundID, orderID, by, before, after, total int64, undo bool) {
 	var userID int64
 	if err := s.DB.Get(&userID, "SELECT COALESCE(user_id,0) FROM orders WHERE id=?", orderID); err != nil || userID == 0 || userID == by || before == after {
 		return
@@ -356,6 +357,12 @@ func (s *Server) notifyPayment(roundID, orderID, by, before, after, total int64)
 	}
 	n := Notice{Title: "Pago registrado · " + r.Venue, URL: roundPath(roundID), Tag: roundTag("pago", orderID)}
 	switch {
+	case undo:
+		n.Title = "Pago corregido · " + r.Venue
+		n.Body = "Se deshizo el último registro. Pagado: " + Money(after) + "."
+		if after < total {
+			n.Body += " Saldo: " + Money(total-after) + "."
+		}
 	case after < before:
 		n.Title = "Devolución · " + r.Venue
 		n.Body = "Te devolvieron " + Money(before-after) + "."

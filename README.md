@@ -29,9 +29,9 @@ Cada persona puede tocar **Activar avisos** en el menú. Se avisa cuando:
 
 - se abre, se cierra o se cancela una recepción (a todo el equipo);
 - se recibió toda la entrega (a quienes pidieron);
-- se registra un pago o una devolución (a la persona del pedido).
+- se registra, se devuelve o se deshace un pago (a la persona del pedido).
 
-Quien hace la acción no recibe su propio aviso. Los administradores activan o desactivan cada tipo en **Avisos** (`/ajustes/avisos`). Requisitos:
+Quien hace la acción no recibe su propio aviso. Solo se aceptan dispositivos de los servicios de avisos de los navegadores (Google, Apple, Mozilla y Microsoft). Los administradores activan o desactivan cada tipo en **Avisos** (`/ajustes/avisos`). Requisitos:
 
 - **HTTPS**: los navegadores solo permiten avisos en un sitio seguro (o en `localhost`). Publicar MeriendaX detrás de un proxy con certificado, por ejemplo Caddy o un túnel.
 - **iPhone y iPad** (iOS 16.4 o posterior): primero hay que instalar la app con *Compartir → Agregar a inicio* y activar los avisos desde ahí. En Android y en computadoras funciona también en el navegador.

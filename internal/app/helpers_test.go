@@ -34,6 +34,7 @@ func newTestApp(t *testing.T) *testApp {
 	if err != nil {
 		t.Fatal(err)
 	}
+	srv.pushAnyHost = true // los avisos de prueba van a un servidor local
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &testApp{t: t, S: srv, URL: ts.URL}

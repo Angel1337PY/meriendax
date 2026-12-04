@@ -75,6 +75,9 @@ func (s *Server) summaryReport(w http.ResponseWriter, r *http.Request) error {
 
 const deliveryForbidden = "Solo el receptor puede controlar esta entrega."
 
+// La entrega se recibe con la recepción cerrada, cuando los pedidos ya no cambian.
+const deliveryOpenMessage = "Cerrá la recepción para recibir la entrega."
+
 // deliveryLinesSQL agrupa lo pedido (pedidos activos) y lo recibido por artículo.
 const deliveryLinesSQL = `SELECT i.product_id,MIN(i.product_name) product_name,SUM(i.quantity) expected_quantity,COALESCE(MAX(d.quantity),0) received_quantity
 	FROM order_items i JOIN orders o ON o.id=i.order_id LEFT JOIN delivery_received d ON d.round_id=o.round_id AND d.product_id=i.product_id
@@ -102,6 +105,7 @@ type opsDeliveryData struct {
 	Received   int64
 	Complete   bool
 	CanReceive bool
+	Open       bool
 }
 
 func (s *Server) deliveryPage(w http.ResponseWriter, r *http.Request) error {
@@ -113,7 +117,7 @@ func (s *Server) deliveryPage(w http.ResponseWriter, r *http.Request) error {
 	if !c.Collector && !CurrentUser(r).IsAdmin {
 		return forbidden(deliveryForbidden)
 	}
-	d := &opsDeliveryData{OrderContext: c, Search: NewSearch(r, ""), CanReceive: c.Round.Status != "cancelled"}
+	d := &opsDeliveryData{OrderContext: c, Search: NewSearch(r, ""), CanReceive: c.Round.Status == "closed", Open: c.Round.Status == "open"}
 	var totals struct {
 		Expected int64 `db:"expected"`
 		Received int64 `db:"received"`
@@ -152,6 +156,9 @@ func (s *Server) receiveDelivery(w http.ResponseWriter, r *http.Request) error {
 		}
 		if round.Status == "cancelled" {
 			return Fail("No se puede recibir una entrega cancelada.")
+		}
+		if round.Status == "open" {
+			return Fail(deliveryOpenMessage)
 		}
 		lines, err := DeliverySummary(r.Context(), tx, round.ID)
 		if err != nil {

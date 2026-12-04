@@ -250,6 +250,7 @@
   /* ---------- Avisos ---------- */
   .alert { border-radius: 6px; padding: .875rem 1rem; margin-bottom: 1.5rem; border: 1px solid; font-weight: 500; position: sticky; top: calc(var(--rail-h, 0px) + .75rem); z-index: 5; box-shadow: 0 8px 20px -12px rgb(30 42 74 / .45); }
   .alert.error, p.alert.error { background: #fbecee; border-color: #edb9c1; color: #8d0a20; }
+  .alert.info { position: static; box-shadow: none; background: var(--color-paper); border-color: rgb(30 42 74 / .22); color: var(--color-ink); }
   .alert.success { background: #e9f3ec; border-color: #a9d0b6; color: #1f5a38; }
   .alert.success { position: fixed; z-index: 20; bottom: 1.5rem; top: auto; right: 1.5rem; width: min(26rem, calc(100vw - 2rem)); margin: 0; box-shadow: 0 12px 28px -14px rgb(30 42 74 / .55); }
   @media (max-width: 899px) { .alert.success { top: calc(var(--rail-h, 0px) + .75rem); bottom: auto; right: 1rem; } }

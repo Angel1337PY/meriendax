@@ -68,6 +68,12 @@ func TestNoticeKinds(t *testing.T) {
 	if got := sent("pago"); got != "/ana" {
 		t.Fatalf("el pago se avisa solo a la persona del pedido: %s", got)
 	}
+	// Deshacer el cobro también se avisa, para corregir el aviso anterior.
+	admin.get("/recepciones/1")
+	admin.post("/recepciones/1/pedidos/"+itoa(order)+"/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"0"}, "undo": {"1"}})
+	if got := sent("pago deshecho"); got != "/ana" {
+		t.Fatalf("deshacer el pago se avisa a la persona del pedido: %s", got)
+	}
 
 	// Apagar "Recepción cerrada": no se envía nada al cerrar.
 	admin.get("/ajustes/avisos")

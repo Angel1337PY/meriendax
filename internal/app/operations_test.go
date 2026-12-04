@@ -142,6 +142,16 @@ func TestOpsDelivery(t *testing.T) {
 		t.Fatal("un participante registró la entrega")
 	}
 
+	// Abierta: los pedidos todavía cambian, no se recibe.
+	mustContain(t, collector.get(base).Body, "Cerrá la recepción para recibir la entrega.")
+	mustNotContain(t, collector.get(base).Body, "Recibir toda la entrega")
+	res = receive(collector, url.Values{"product_id": {"1"}, "expected_quantity": {"4"}, "received_mode": {"all"}})
+	mustContain(t, collector.follow(res).Body, "Cerrá la recepción para recibir la entrega.")
+	if received() != -1 {
+		t.Fatal("se recibió la entrega con la recepción abierta")
+	}
+	a.S.DB.MustExec("UPDATE rounds SET status='closed' WHERE id=?", round)
+
 	page := collector.get(base)
 	mustContain(t, page.Body, "Artículos de la entrega", "0 de 5 recibidas", `id="delivery-checklist"`, `aria-current="page">Entrega`)
 	res = receive(collector, url.Values{"product_id": {"1"}, "expected_quantity": {"4"}, "received_mode": {"quantity"}, "received_quantity": {"1"}})
@@ -180,7 +190,6 @@ func TestOpsDelivery(t *testing.T) {
 	mustNotContain(t, page.Body, "<strong>Empanada de jamón</strong>")
 
 	// Cerrado: se sigue registrando. Cancelado: se bloquea.
-	a.S.DB.MustExec("UPDATE rounds SET status='closed' WHERE id=?", round)
 	if res := receive(collector, url.Values{"product_id": {"1"}, "expected_quantity": {"5"}, "received_mode": {"quantity"}, "received_quantity": {"4"}}); res.Code != 303 || received() != 4 {
 		t.Fatalf("entrega después del cierre: %d %d", res.Code, received())
 	}
@@ -438,7 +447,7 @@ func TestOpsDeliveryEverything(t *testing.T) {
 	a := newTestApp(t)
 	collector := a.login("Organizador", false)
 	collectorID := a.opsUserID("Organizador")
-	round := a.opsRound(collectorID, "open")
+	round := a.opsRound(collectorID, "closed")
 	a.opsOrder(round, collectorID, "", "active", 0, opsItem{1, "Empanada de jamón", 5000, 2}, opsItem{2, "Açaí con frutas", 10000, 1})
 	base := "/recepciones/" + itoa(round) + "/entrega"
 	collector.get(base)

@@ -91,6 +91,31 @@ func (s Subscription) Validate() error {
 	return nil
 }
 
+// pushServices son los servicios de avisos de los navegadores: Chrome, Edge, Firefox, Safari
+// y los navegadores basados en Chromium.
+var pushServices = []string{
+	"fcm.googleapis.com", "android.googleapis.com",
+	"push.services.mozilla.com",
+	"push.apple.com",
+	"notify.windows.com",
+}
+
+// KnownService indica si el destino pertenece a un servicio de avisos de navegador,
+// para no enviar mensajes del servidor a direcciones arbitrarias.
+func KnownService(endpoint string) bool {
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	for _, h := range pushServices {
+		if host == h || strings.HasSuffix(host, "."+h) {
+			return true
+		}
+	}
+	return false
+}
+
 // ErrGone indica que la suscripción ya no existe y debe borrarse.
 var ErrGone = errors.New("suscripción vencida")
 

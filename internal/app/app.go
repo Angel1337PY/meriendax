@@ -40,6 +40,8 @@ type Server struct {
 	assets  string // hash corto del contenido de los archivos estáticos, para invalidar la caché
 	push    *push.Sender
 	proxies []netip.Prefix
+	// pushAnyHost acepta suscripciones de cualquier destino HTTPS (pruebas).
+	pushAnyHost bool
 	// pushDone, si está, se llama al terminar cada envío de avisos (pruebas).
 	pushDone func()
 }

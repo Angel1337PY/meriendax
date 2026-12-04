@@ -486,9 +486,7 @@ func (s *Server) recordPayment(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if r.PostForm.Get("undo") != "1" {
-		s.notifyPayment(roundID, orderID, CurrentUser(r).ID, paidBefore, paidAfter, orderTotal)
-	}
+	s.notifyPayment(roundID, orderID, CurrentUser(r).ID, paidBefore, paidAfter, orderTotal, r.PostForm.Get("undo") == "1")
 	sess := sessionFrom(r)
 	sess.SetPlaced(orderID)
 	if r.PostForm.Get("undo") != "1" {
