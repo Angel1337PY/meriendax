@@ -26,7 +26,7 @@ func openTestDB(t *testing.T) (*sqlx.DB, string) {
 	return database, dir
 }
 
-// Casos de tests/reprice-round.php.
+// Casos de reprice-round.
 func TestRepriceRound(t *testing.T) {
 	ctx := context.Background()
 	d, dir := openTestDB(t)

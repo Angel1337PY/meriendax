@@ -13,7 +13,6 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"meriendax/internal/db"
-	"meriendax/internal/importer"
 )
 
 type priceLine struct {
@@ -114,7 +113,7 @@ func repriceRound(ctx context.Context, database *sqlx.DB, dataDir string, round 
 	if found == 0 {
 		return nil, errors.New("el pedido no corresponde a la fecha indicada o está cancelado")
 	}
-	roundHash, err := importer.Fingerprint(ctx, database, roundSQL, round)
+	roundHash, err := db.Fingerprint(ctx, database, roundSQL, round)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +141,7 @@ func repriceRound(ctx context.Context, database *sqlx.DB, dataDir string, round 
 	result := repriceApplied{Round: round, Day: day, ChangedLines: len(plan), AffectedOrders: len(affected),
 		Payments: "unchanged", OtherRecords: "unchanged", Integrity: "ok", Backup: backup, Changes: plan}
 	err = db.WithTx(ctx, database, func(tx *sqlx.Tx) error {
-		currentHash, err := importer.Fingerprint(ctx, tx, roundSQL, round)
+		currentHash, err := db.Fingerprint(ctx, tx, roundSQL, round)
 		if err != nil {
 			return err
 		}
@@ -172,7 +171,7 @@ func repriceRound(ctx context.Context, database *sqlx.DB, dataDir string, round 
 		}
 		protected := map[string]string{}
 		for q, args := range checks {
-			if protected[q], err = importer.Fingerprint(ctx, tx, q, args...); err != nil {
+			if protected[q], err = db.Fingerprint(ctx, tx, q, args...); err != nil {
 				return err
 			}
 		}
@@ -209,7 +208,7 @@ func repriceRound(ctx context.Context, database *sqlx.DB, dataDir string, round 
 			return errors.New("la comprobación de totales falló")
 		}
 		for q, args := range checks {
-			h, err := importer.Fingerprint(ctx, tx, q, args...)
+			h, err := db.Fingerprint(ctx, tx, q, args...)
 			if err != nil {
 				return err
 			}

@@ -1,4 +1,4 @@
--- Esquema inicial: equivalente al esquema final de la versión PHP.
+-- Esquema inicial.
 CREATE TABLE users (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL COLLATE NOCASE UNIQUE,

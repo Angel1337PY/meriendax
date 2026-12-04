@@ -1,6 +1,6 @@
 # Convenciones del código Go
 
-Producto: [PRODUCT.md](../PRODUCT.md). Historia de la migración: [plan-migracion-go.md](plan-migracion-go.md).
+Producto: [PRODUCT.md](../PRODUCT.md).
 
 ## Reglas
 

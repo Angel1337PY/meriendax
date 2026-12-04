@@ -107,12 +107,6 @@ func OpenFile(path string) (*sqlx.DB, error) {
 	return db, nil
 }
 
-// MigrationSQL devuelve el texto de una migración (el importador la vuelve a aplicar sobre los datos copiados).
-func MigrationSQL(name string) (string, error) {
-	b, err := migrationFiles.ReadFile("migrations/" + name)
-	return string(b), err
-}
-
 type migration struct {
 	version int
 	name    string
@@ -197,7 +191,16 @@ func Backup(ctx context.Context, db *sqlx.DB, dataDir, label string) (string, er
 	}
 	name := fmt.Sprintf("meriendax-%s-%s.sqlite", time.Now().Format("20060102-150405"), label)
 	path := filepath.Join(dir, name)
-	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", path); err != nil {
+	// Se escribe con otro nombre y se renombra al terminar: un respaldo interrumpido
+	// nunca queda con el nombre final ni cuenta como respaldo del día.
+	tmp := path + ".parcial"
+	os.Remove(tmp)
+	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
+		os.Remove(tmp)
+		return "", fmt.Errorf("no se pudo respaldar la base: %w", err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		os.Remove(tmp)
 		return "", fmt.Errorf("no se pudo respaldar la base: %w", err)
 	}
 	return path, nil

@@ -73,7 +73,7 @@ func TestGuestSuggestionReviewAndStaffEdit(t *testing.T) {
 	a.S.DB.MustExec("UPDATE users SET registration_ip='127.0.0.1' WHERE id=?", beto)
 	round, p1, _ := guestsSeedRound(a, org, "open")
 
-	// Pedido de invitado importado de la versión anterior.
+	// Pedido de invitado anterior.
 	a.S.DB.MustExec("INSERT INTO orders(round_id,user_id,guest_name,guest_token_hash,guest_ip,guest_suggested_user_id,guest_link_status) VALUES(?,NULL,'Betito','abc','127.0.0.1',?,'pending')", round, beto)
 	a.S.DB.MustExec("INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES(last_insert_rowid(),?,'Chipa',5000,1)", p1)
 	g := a.newClient()

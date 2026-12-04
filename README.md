@@ -39,17 +39,6 @@ Quien hace la acción no recibe su propio aviso. Solo se aceptan dispositivos de
 
 Las claves VAPID se generan solas la primera vez y se guardan en la base (`app_settings`). Si se pierden, cada dispositivo tiene que volver a activar los avisos. El servidor necesita salida a Internet por HTTPS hacia los servicios de avisos (Google, Mozilla, Apple).
 
-### Importar la base de la versión anterior
-
-Copiar el archivo SQLite (con el servicio anterior detenido) y ejecutar:
-
-```sh
-docker compose cp viejo.sqlite meriendax:/tmp/viejo.sqlite
-docker compose exec meriendax meriendax import --from /tmp/viejo.sqlite
-```
-
-Solo importa sobre una base vacía, guarda un respaldo previo y verifica filas, sumas e integridad tabla por tabla antes de confirmar.
-
 ### Instalar como aplicación (PWA)
 
 Los navegadores solo permiten instalar una PWA servida por HTTPS o desde `localhost`. Para usarla instalada desde otros equipos de la red hay que publicar la aplicación con un certificado (por ejemplo, agregando Caddy al `compose.yaml`).
@@ -76,7 +65,6 @@ Se ejecutan con `docker compose exec meriendax meriendax <comando>`:
 | `healthcheck` | Verificación de salud para Docker. |
 | `backup` | Copia consistente de la base en `/data/backups`. |
 | `export-database --output ARCHIVO` | Copia verificada de la base, con su SHA-256. |
-| `import --from ARCHIVO` | Importa la base de la versión anterior. |
 | `set-admin --name NOMBRE` | Crea o promueve un administrador. |
 | `create-users` | Agrega personas del equipo con la contraseña inicial: `{"users":["Ana","Beto"]}` por stdin. |
 | `reprice-round --round N --day AAAA-MM-DD [--apply]` | Recalcula precios de una recepción cerrada. |
@@ -104,10 +92,9 @@ El reporte PDF necesita el binario de Typst (`--typst` o `MERIENDAX_TYPST`).
 | `cmd/meriendax` | Binario y subcomandos. |
 | `internal/app` | Rutas, pantallas, acciones, sesiones y seguridad. |
 | `internal/db` | SQLite, migraciones (`migrations/*.sql`) y funciones de búsqueda. |
-| `internal/importer` | Importación de la base anterior. |
 | `internal/push` | Envío de avisos Web Push (VAPID y cifrado RFC 8291). |
 | `web/templates`, `web/static` | Plantillas, estilos, scripts, fuentes, íconos y service worker. |
 | `reports` | Plantilla Typst del reporte para el local y sus fuentes (Archivo y Barlow Condensed en TTF, licencia OFL). |
-| `docs` | Convenciones del código y plan de la migración. |
+| `docs` | Convenciones del código. |
 
 Diseño: `PRODUCT.md` (producto) y `.impeccable/surfaces/` (dirección visual).

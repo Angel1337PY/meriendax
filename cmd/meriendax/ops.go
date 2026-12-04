@@ -11,10 +11,9 @@ import (
 	"meriendax/internal/db"
 )
 
-// registerOps registra los comandos de operación (import, set-admin, create-users, …).
+// registerOps registra los comandos de operación (set-admin, create-users, …).
 func registerOps() {
 	registerAdmin()
-	register("import", "importa la base de la versión PHP en una base nueva: import --from viejo.sqlite", importCmd)
 	register("create-users", "crea cuentas aprobadas; lee {\"users\":[…],\"password\":\"…\"} por stdin", createUsersCmd)
 	register("reprice-round", "actualiza los precios de una recepción según el catálogo: reprice-round --round N --day AAAA-MM-DD [--apply]", repriceRoundCmd)
 	register("check-db", "verifica integridad, referencias y versión de esquema de la base", checkDBCmd)

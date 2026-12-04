@@ -10,7 +10,7 @@ web
 
 - **Personas del equipo** (sin registro ni contraseña): eligen su nombre de la lista del equipo y el dispositivo las recuerda. Eligen su merienda en la recepción abierta, cambian su pedido mientras está abierta y ven sus saldos pendientes. Usan la app tanto desde la PC del trabajo como desde el celular, también instalada como PWA.
 - **Administradores** (únicas cuentas con contraseña): organizan las recepciones (eligen el local, cierran o cancelan), cargan pedidos para otras personas, controlan la entrega del local, registran los pagos y mantienen el catálogo (locales, artículos, fotos) y la lista del equipo.
-- Pedidos de invitados anteriores (importados de la versión PHP) solo se revisan o vinculan; ya no se crean.
+- Pedidos de invitados anteriores solo se revisan o vinculan; ya no se crean.
 
 ## Product Purpose
 

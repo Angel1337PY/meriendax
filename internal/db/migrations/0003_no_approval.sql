@@ -1,4 +1,4 @@
--- Sin registro propio ya no hay cuentas por aprobar: las pendientes (importadas de la versión PHP)
+-- Sin registro propio ya no hay cuentas por aprobar: las pendientes
 -- se descartan si no tienen nada asociado y, si lo tienen, quedan aprobadas.
 DELETE FROM users WHERE approval_status='pending'
   AND NOT EXISTS(SELECT 1 FROM orders WHERE user_id=users.id OR cancelled_by=users.id OR guest_reviewed_by=users.id OR guest_suggested_user_id=users.id)

@@ -11,7 +11,7 @@ import (
 	"meriendax/internal/db"
 )
 
-// routesGuests: pedidos de invitados anteriores (importados de la versión PHP), que un administrador puede corregir o vincular a una persona del equipo.
+// routesGuests: pedidos de invitados anteriores, que un administrador puede corregir o vincular a una persona del equipo.
 func (s *Server) routesGuests(mux *http.ServeMux) {
 	mux.HandleFunc("GET /recepciones/{id}/invitados/{oid}", s.RequireUser(s.guestEditPage))
 	mux.HandleFunc("POST /recepciones/{id}/invitados/{oid}", s.RequireUser(s.guestEditSave))
