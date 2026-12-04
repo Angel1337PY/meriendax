@@ -2,28 +2,77 @@
 // htmx (hx-boost) hace las navegaciones parciales.
 'use strict';
 
+const money = n => 'G. ' + Math.abs(n).toLocaleString('es-PY');
+
 let unsavedOrder = false;
 
-function updateTotal(root = document) {
-  const output = root.querySelector('#order-total') || document.getElementById('order-total');
-  if (!output) return;
-  const base = Number(document.querySelector('[data-order-base-total]')?.dataset.orderBaseTotal || 0);
-  const total = Array.from(document.querySelectorAll('[data-price]'))
-    .reduce((sum, input) => sum + Number(input.dataset.price) * (Number(input.value || 0) - Number(input.dataset.originalQuantity || 0)), base);
-  const text = 'G. ' + total.toLocaleString('es-PY');
+// Cantidades sin guardar del editor de pedido: se conservan al buscar y al cambiar de página
+// (sessionStorage), se envían como campos ocultos si su artículo no está a la vista
+// y se suman con lo guardado en la franja del pedido.
+const draftKey = form => 'mx-draft:' + new URL(form.action, location.href).pathname;
+function readDraft(form) {
+  try { return JSON.parse(sessionStorage.getItem(draftKey(form)) || '{}'); } catch { return {}; }
+}
+function writeDraft(form, draft) {
+  if (Object.keys(draft).length) sessionStorage.setItem(draftKey(form), JSON.stringify(draft));
+  else sessionStorage.removeItem(draftKey(form));
+}
+
+function renderOrder(form) {
+  const savedEl = form.querySelector('[data-saved-lines]');
+  if (!savedEl) return;
+  const lines = new Map(JSON.parse(savedEl.dataset.savedLines || '[]').map(l => [String(l.id), { ...l }]));
+  const draft = readDraft(form);
+  // Una cantidad sin guardar cuyo punto de partida cambió (otro guardado) se descarta.
+  for (const [id, entry] of Object.entries(draft)) {
+    if ((lines.get(id)?.qty || 0) !== entry.orig) delete draft[id];
+  }
+  writeDraft(form, draft);
+  const hidden = form.querySelector('[data-draft-inputs]');
+  hidden.replaceChildren();
+  for (const [id, entry] of Object.entries(draft)) {
+    lines.set(id, { id, qty: entry.qty, name: entry.name, price: entry.price });
+    const input = form.querySelector(`input[name="quantity[${id}]"]:not([type="hidden"])`);
+    if (input) {
+      if (Number(input.value) !== entry.qty) input.value = entry.qty;
+    } else {
+      const field = Object.assign(document.createElement('input'), { type: 'hidden', name: `quantity[${id}]`, value: entry.qty });
+      hidden.append(field);
+    }
+  }
+  form.querySelectorAll('[data-product-id]').forEach(card => {
+    const input = card.querySelector('[data-price]');
+    card.classList.toggle('has-qty', Boolean(input && Number(input.value) > 0));
+  });
+  const chosen = [...lines.values()].filter(l => l.qty > 0).sort((x, y) => x.name.localeCompare(y.name, 'es'));
+  form.querySelector('[data-order-lines]').replaceChildren(...chosen.map(l => {
+    const li = document.createElement('li');
+    const qty = Object.assign(document.createElement('span'), { className: 'qty', textContent: l.qty + ' ×' });
+    li.append(qty, ' ' + l.name);
+    return li;
+  }));
+  const output = form.querySelector('#order-total');
+  const text = money(chosen.reduce((sum, l) => sum + l.qty * l.price, 0));
   if (output.textContent !== text) {
     output.textContent = text;
     output.classList.remove('tick');
     void output.offsetWidth; // reinicia la animación
     output.classList.add('tick');
   }
-  document.querySelectorAll('[data-product-id]').forEach(row => {
-    const input = row.querySelector('[data-price]');
-    row.classList.toggle('has-qty', Boolean(input && Number(input.value) > 0));
-  });
+  unsavedOrder = Object.keys(draft).length > 0 || form.dataset.notesChanged === '1';
 }
 
-const money = n => 'G. ' + Math.abs(n).toLocaleString('es-PY');
+function rememberQuantity(input) {
+  const form = input.form, card = input.closest('[data-product-id]');
+  const draft = readDraft(form);
+  const id = card.dataset.productId, orig = Number(input.dataset.originalQuantity || 0);
+  const qty = Math.max(0, Math.min(999, Math.trunc(Number(input.value) || 0)));
+  if (qty === orig) delete draft[id];
+  else draft[id] = { qty, orig, price: Number(input.dataset.price), name: card.querySelector('.menu-name').textContent };
+  writeDraft(form, draft);
+  renderOrder(form);
+}
+
 
 // Formulario de pago: muestra solo el importe del modo elegido y el saldo que queda.
 function syncPaymentFields(root = document) {
@@ -71,7 +120,7 @@ function init(root) {
   measureRail();
   // La pestaña actual siempre a la vista cuando la fila se desplaza (celular).
   document.querySelector('.section-nav a[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  updateTotal(root);
+  document.querySelectorAll('form.order-form').forEach(renderOrder);
   syncPaymentFields(root);
   settleHash();
 }
@@ -107,47 +156,27 @@ document.addEventListener('click', event => {
 
 document.addEventListener('change', event => {
   if (event.target.matches('select[name="payment_mode"]')) syncPaymentFields(event.target.form);
-  if (event.target.closest('form.order-form')) unsavedOrder = true;
 });
 document.addEventListener('input', event => {
-  if (event.target.matches('[data-price]')) updateTotal();
+  if (event.target.matches('form.order-form [data-price]')) rememberQuantity(event.target);
+  if (event.target.matches('form.order-form textarea')) { event.target.form.dataset.notesChanged = '1'; unsavedOrder = true; }
   if (event.target.closest('form.payment-form')) syncPaymentFields(event.target.form);
-  if (event.target.closest('form.order-form')) unsavedOrder = true;
 });
 document.addEventListener('submit', event => {
-  if (event.target.matches('form.order-form')) unsavedOrder = false;
+  if (event.target.matches('form.order-form')) { writeDraft(event.target, {}); unsavedOrder = false; }
 });
 window.addEventListener('beforeunload', event => {
   if (unsavedOrder) { event.preventDefault(); event.returnValue = ''; }
 });
 
-// Buscar con cambios sin guardar reemplazaría la lista: se pide guardar primero.
+// Con cambios sin guardar, salir del editor navega sin htmx para que el navegador pida confirmación.
+// Buscar y cambiar de página dentro del editor conserva las cantidades.
 document.addEventListener('htmx:beforeRequest', event => {
-  const form = event.detail.elt.closest?.('form[data-search]');
-  if (!form) {
-    // Con cambios sin guardar, navegar sin htmx para que el navegador pida confirmación.
-    const config = event.detail.requestConfig;
-    if (unsavedOrder && config?.boosted && config.verb === 'get') {
-      event.preventDefault();
-      window.location.assign(config.path);
-    }
-    return;
-  }
-  let status = form.querySelector('.search-status');
-  if (!status) {
-    status = document.createElement('small');
-    status.className = 'search-status muted';
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    form.append(status);
-  }
-  if (unsavedOrder) {
-    event.preventDefault();
-    status.textContent = 'Guardá los cambios pendientes antes de buscar.';
-    status.hidden = false;
-  } else {
-    status.hidden = true;
-  }
+  const config = event.detail.requestConfig;
+  if (!unsavedOrder || !config?.boosted || config.verb !== 'get') return;
+  if (new URL(config.path, location.href).pathname === location.pathname) return;
+  event.preventDefault();
+  window.location.assign(config.path);
 });
 
 // Vista ampliada de fotos.

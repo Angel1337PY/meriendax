@@ -3,4 +3,4 @@
 {{template "search" $d.Editor.Search}}
 <form method="post" action="/recepciones/{{$d.Round.ID}}/invitados/{{$d.EditOrder.ID}}" class="order-form">{{template "csrf" $v}}<input type="hidden" name="quantity_scope" value="page">
 <div id="results">{{template "article-picker" $d.Editor}}{{template "pagination" $d.Editor.Pager}}</div>
-<label>Observaciones del pedido<textarea name="notes" maxlength="500" rows="2">{{$d.EditOrder.Notes}}</textarea></label><div class="editor-save"><strong>Total: <output id="order-total">{{money $d.Editor.BaseTotal}}</output></strong><button class="primary">Guardar pedido</button></div></form></section>{{end}}
+<label>Observaciones del pedido<textarea name="notes" maxlength="500" rows="2">{{$d.EditOrder.Notes}}</textarea></label><div class="editor-save">{{template "order-draft" $d.Editor}}<button class="primary">Guardar pedido</button></div></form></section>{{end}}

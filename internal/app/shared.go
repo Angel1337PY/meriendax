@@ -301,6 +301,15 @@ type EditorData struct {
 	Products  []PickerProduct
 	Pager     Pager
 	BaseTotal int64
+	Saved     []SavedLine // artículos guardados del pedido, de todas las páginas
+}
+
+// SavedLine es un artículo ya guardado; el navegador lo combina con las cantidades sin guardar.
+type SavedLine struct {
+	ID    int64  `json:"id"`
+	Qty   int64  `json:"qty"`
+	Name  string `json:"name"`
+	Price int64  `json:"price"`
 }
 
 // LoadEditorData carga los artículos del local de la ronda (activos o ya pedidos en orderID), con búsqueda y paginación.
@@ -319,10 +328,18 @@ func (s *Server) LoadEditorData(r *http.Request, round *Round, orderID int64) (*
 	if d.Pager, err = s.Paginate(r, &d.Products, q+" ORDER BY p.name,p.id", args, 15, "p"); err != nil {
 		return nil, err
 	}
+	d.Saved = []SavedLine{}
 	if orderID > 0 {
-		err = s.DB.GetContext(r.Context(), &d.BaseTotal, "SELECT COALESCE(SUM(quantity*unit_price),0) FROM order_items WHERE order_id=?", orderID)
+		items, err := s.LoadItems(r.Context(), []int64{orderID})
+		if err != nil {
+			return nil, err
+		}
+		for _, it := range items[orderID] {
+			d.Saved = append(d.Saved, SavedLine{it.ProductID, it.Quantity, it.ProductName, it.UnitPrice})
+			d.BaseTotal += it.Quantity * it.UnitPrice
+		}
 	}
-	return d, err
+	return d, nil
 }
 
 // ---------- Resumen y entrega ----------

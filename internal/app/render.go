@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -190,6 +191,10 @@ var templateFuncs = template.FuncMap{
 	"now":      func() string { return time.Now().In(Asuncion).Format("02/01/2006 15:04:05") },
 	"add":      func(a, b any) int64 { return toInt64(a) + toInt64(b) },
 	"sub":      func(a, b any) int64 { return toInt64(a) - toInt64(b) },
+	"json": func(v any) (string, error) {
+		b, err := json.Marshal(v)
+		return string(b), err
+	},
 	"plural": func(n any, one, many string) string {
 		if toInt64(n) == 1 {
 			return one

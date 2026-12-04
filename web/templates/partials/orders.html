@@ -16,12 +16,15 @@
 </nav>{{end}}
 
 {{/* Selector de artículos con cantidades. Recibe *EditorData. Debe ir dentro de un <form class="order-form">. */}}
-{{define "article-picker"}}<input type="hidden" data-order-base-total="{{.BaseTotal}}">
-<ul class="menu-grid" id="article-list">{{range .Products}}<li class="menu-card{{if .HasPhoto}} has-photo{{end}}{{if gt .SavedQuantity 0}} has-qty{{end}}" data-product-id="{{.ID}}">
+{{define "article-picker"}}<ul class="menu-grid" id="article-list">{{range .Products}}<li class="menu-card{{if .HasPhoto}} has-photo{{end}}{{if gt .SavedQuantity 0}} has-qty{{end}}" data-product-id="{{.ID}}">
 {{if .HasPhoto}}<button type="button" class="menu-photo" data-photo-preview="/fotos/{{.ID}}" data-photo-title="{{.DisplayName}}" aria-label="Ver foto de {{.DisplayName}}"><img src="/fotos/{{.ID}}" alt="{{.DisplayName}}" loading="lazy" width="320" height="240"></button>{{end}}
 <div class="menu-body"><strong class="menu-name">{{.DisplayName}}</strong>{{if or .Description (not .Active)}}<small class="menu-desc">{{.Description}}{{if not .Active}} · Inactivo (pedido existente){{end}}</small>{{end}}
 <div class="menu-foot"><span class="menu-price">{{money .OrderPrice}}</span><div class="stepper"><button type="button" class="step" data-step="-1" aria-label="Quitar uno de {{.DisplayName}}">−</button><input aria-label="Cantidad de {{.DisplayName}}" type="number" inputmode="numeric" name="quantity[{{.ID}}]" value="{{.SavedQuantity}}" min="0" max="999" step="1" data-price="{{.OrderPrice}}" data-original-quantity="{{.SavedQuantity}}" required><button type="button" class="step" data-step="1" aria-label="Agregar uno de {{.DisplayName}}">+</button></div></div></div></li>{{end}}</ul>
 {{if not .Products}}<p class="empty muted">No se encontraron artículos con ese nombre.</p>{{end}}{{end}}
+
+{{/* Pie del editor: artículos elegidos (guardados y sin guardar) y total. Recibe *EditorData; el botón lo pone la página. */}}
+{{define "order-draft"}}<div class="order-draft"><ul class="order-lines" data-order-lines>{{range .Saved}}<li><span class="qty">{{.Qty}} ×</span> {{.Name}}</li>{{end}}</ul><strong class="order-draft-total">Total <output id="order-total">{{money .BaseTotal}}</output></strong></div>
+<div data-draft-inputs hidden data-saved-lines="{{json .Saved}}"></div>{{end}}
 
 {{/* Mis pedidos pendientes. Recibe dict: View, P (*PendingData). */}}
 {{define "pending"}}{{$p := .P}}{{if $p.Debts}}<section class="card personal-debts" id="my-pending-orders" data-tour="pending"><div class="section-title"><div><h2>Mis pedidos pendientes</h2></div><strong class="debt-total">{{money $p.PendingTotal}}</strong></div>
