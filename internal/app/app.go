@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -23,6 +24,8 @@ type Config struct {
 	Typst   string // ejecutable de Typst para el reporte PDF
 	// PushContact es el contacto VAPID (mailto: o https:) que se informa a los servicios de avisos.
 	PushContact string
+	// TrustedProxies: direcciones o redes del proxy inverso, separadas por comas.
+	TrustedProxies string
 }
 
 // Server atiende las solicitudes HTTP.
@@ -34,6 +37,7 @@ type Server struct {
 	reports *reportLimiter
 	assets  string // hash corto del contenido de los archivos estáticos, para invalidar la caché
 	push    *push.Sender
+	proxies []netip.Prefix
 	// pushDone, si está, se llama al terminar cada envío de avisos (pruebas).
 	pushDone func()
 }
@@ -44,6 +48,11 @@ func New(db *sqlx.DB, cfg Config, log *slog.Logger) (*Server, error) {
 		cfg.Typst = "typst"
 	}
 	s := &Server{DB: db, Config: cfg, Log: log, reports: newReportLimiter(2)}
+	proxies, err := ParseTrustedProxies(cfg.TrustedProxies)
+	if err != nil {
+		return nil, err
+	}
+	s.proxies = proxies
 	t, err := loadTemplates(web.FS)
 	if err != nil {
 		return nil, err
@@ -72,7 +81,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, &HTTPError{Status: http.StatusNotFound, Message: "No se encontró esa pantalla."})
 	})
-	return s.recoverer(securityHeaders(s.sessions(s.withUser(s.csrfCheck(mux)))))
+	return s.recoverer(s.behindProxy(securityHeaders(s.sessions(s.withUser(s.csrfCheck(mux))))))
 }
 
 // StartJanitor limpia periódicamente sesiones e intentos vencidos.

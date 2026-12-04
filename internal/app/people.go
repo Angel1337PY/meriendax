@@ -47,7 +47,7 @@ func (s *Server) personFromCookie(r *http.Request) *User {
 
 func setPersonCookie(w http.ResponseWriter, r *http.Request, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{
-		Name: personCookie, Value: value, Path: "/", HttpOnly: true, Secure: r.TLS != nil,
+		Name: personCookie, Value: value, Path: "/", HttpOnly: true, Secure: IsHTTPS(r),
 		SameSite: http.SameSiteLaxMode, MaxAge: maxAge, Expires: time.Now().Add(time.Duration(maxAge) * time.Second),
 	})
 }

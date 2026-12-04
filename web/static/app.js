@@ -394,6 +394,27 @@ document.addEventListener('click', event => {
 
 if (pushSupported) window.addEventListener('load', () => { syncPush().catch(() => {}); });
 
+// ---------- Instalar la aplicación ----------
+// Chrome, Edge y Android ofrecen instalarla; el botón aparece solo entonces.
+let installPrompt = null;
+function showInstall(on) {
+  document.querySelectorAll('[data-install]').forEach(button => { button.hidden = !on; });
+}
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  showInstall(true);
+});
+window.addEventListener('appinstalled', () => { installPrompt = null; showInstall(false); });
+document.addEventListener('click', event => {
+  if (!event.target.closest('[data-install]') || !installPrompt) return;
+  const prompt = installPrompt;
+  installPrompt = null;
+  showInstall(false);
+  prompt.prompt().catch(() => {});
+});
+document.addEventListener('htmx:afterSettle', () => showInstall(Boolean(installPrompt)));
+
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }

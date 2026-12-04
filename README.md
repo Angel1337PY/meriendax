@@ -48,6 +48,12 @@ Solo importa sobre una base vacía, guarda un respaldo previo y verifica filas, 
 
 Los navegadores solo permiten instalar una PWA servida por HTTPS o desde `localhost`. Para usarla instalada desde otros equipos de la red hay que publicar la aplicación con un certificado (por ejemplo, agregando Caddy al `compose.yaml`).
 
+En Chrome, Edge y Android aparece el botón **Instalar app** en el menú cuando el navegador lo permite. En iPhone y iPad se instala desde Compartir → "Agregar a inicio".
+
+### Detrás de un proxy inverso con HTTPS
+
+Indicar la dirección del proxy en `MERIENDAX_TRUSTED_PROXY` (o `--trusted-proxy`): una o varias IP o redes CIDR separadas por comas, tal como las ve el contenedor (por ejemplo `172.16.0.0/12` si el proxy corre en el mismo equipo con Docker). Desde esas direcciones se toman `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Host`: las cookies se marcan seguras y el límite de intentos de ingreso usa la dirección real de cada persona. De cualquier otro origen esos encabezados se ignoran. El proxy debe reenviar el host original (`Host` o `X-Forwarded-Host`).
+
 ## Comandos
 
 Se ejecutan con `docker compose exec meriendax meriendax <comando>`:

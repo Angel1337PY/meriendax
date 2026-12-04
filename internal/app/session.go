@@ -146,7 +146,7 @@ func (s *Server) issueCookie(w http.ResponseWriter, r *http.Request, sess *Sessi
 	sess.id = sha256Hex(token)
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: token, Path: "/", HttpOnly: true,
-		Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode,
+		Secure: IsHTTPS(r), SameSite: http.SameSiteLaxMode,
 	})
 }
 

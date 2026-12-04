@@ -84,6 +84,7 @@ func serve(args []string) error {
 	listen := fs.String("listen", envOr("MERIENDAX_LISTEN", ":8080"), "dirección de escucha")
 	typst := fs.String("typst", envOr("MERIENDAX_TYPST", "typst"), "ejecutable de Typst")
 	pushContact := fs.String("push-contact", envOr("MERIENDAX_PUSH_CONTACT", ""), "contacto VAPID para los avisos (mailto: o https:)")
+	proxies := fs.String("trusted-proxy", envOr("MERIENDAX_TRUSTED_PROXY", ""), "IP o redes CIDR del proxy inverso con HTTPS, separadas por comas")
 	fs.Parse(args)
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -92,7 +93,7 @@ func serve(args []string) error {
 		return err
 	}
 	defer database.Close()
-	srv, err := app.New(database, app.Config{DataDir: *dataDir, Version: version, Typst: *typst, PushContact: *pushContact}, log)
+	srv, err := app.New(database, app.Config{DataDir: *dataDir, Version: version, Typst: *typst, PushContact: *pushContact, TrustedProxies: *proxies}, log)
 	if err != nil {
 		return err
 	}

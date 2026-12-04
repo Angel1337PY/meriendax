@@ -474,7 +474,7 @@ func UserHasLinks(ctx context.Context, q sqlx.QueryerContext, id int64) (bool, e
 
 // ---------- Cliente e invitados ----------
 
-// ClientIP es la dirección de la conexión. No se confía en encabezados reenviados.
+// ClientIP es la dirección del cliente: la de la conexión, o la que informa el proxy de confianza.
 func ClientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
