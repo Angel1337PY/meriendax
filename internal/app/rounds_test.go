@@ -86,7 +86,7 @@ func TestRoundsLifecycle(t *testing.T) {
 	person := a.login("Persona prueba", false)
 
 	body := roundsMsg(admin, "/recepciones/nueva", "/recepciones", url.Values{"venue_id": {"1"}, "observation": {strings.Repeat("x", 4001)}})
-	roundsExpect(t, strings.Contains(body, "Revisá el campo observation") && a.roundsInt("SELECT COUNT(*) FROM rounds") == 0, "valida el límite de observación sin crear el pedido")
+	roundsExpect(t, strings.Contains(body, "«Observación» admite hasta 4000 caracteres.") && a.roundsInt("SELECT COUNT(*) FROM rounds") == 0, "valida el límite de observación sin crear el pedido")
 
 	observation := "Solo efectivo. Cierre a las 16:00.\n<script>alert('prueba')</script>"
 	res := roundsOK(admin, "/recepciones", url.Values{"venue_id": {"1"}, "observation": {observation}})
@@ -234,7 +234,7 @@ func TestRoundsClosedPayments(t *testing.T) {
 	roundsExpect(t, paid(1) == 4000, "administrador registra pago en recepción ajena cerrada")
 	roundsExpect(t, !strings.Contains(person.get("/recepciones/1").Body, "Registrar pago"), "participante sin controles de cobro")
 	roundsExpect(t, strings.Contains(roundsMsg(person, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"pending"}, "is_admin": {"1"}}), "Solo el receptor") && paid(1) == 4000, "no se falsifica el rol")
-	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"-1"}}), "inválido") && paid(1) == 4000, "rechaza importes negativos")
+	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"amount"}, "paid_amount": {"-1"}}), "«Cobrado en total» no puede ser negativo.") && paid(1) == 4000, "rechaza importes negativos")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/pedidos/1/pago", url.Values{"payment_mode": {"otro"}}), "Estado de pago inválido."), "rechaza modos desconocidos")
 	roundsExpect(t, strings.Contains(roundsMsg(admin, "/recepciones/1", "/recepciones/1/personas/3", roundsQty("1", "99")), "recepción está cerrada") && a.roundsInt("SELECT quantity FROM order_items WHERE order_id=1") == 2, "el cobro no reabre los artículos")
 	roundsExpect(t, a.roundsStr("SELECT status FROM rounds WHERE id=1") == "closed", "los pagos no reabren la recepción")

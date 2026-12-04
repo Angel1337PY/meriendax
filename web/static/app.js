@@ -115,7 +115,12 @@ function rememberQuantity(input) {
 
 
 // Formulario de pago: muestra el saldo que queda con el importe escrito.
-const digits = value => Number(String(value || '').replace(/\D/g, '')) || 0;
+// Importe en guaraníes: "4000" o "4.000", sin signo ni decimales. NaN si no es válido.
+const amountPattern = /^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)$/;
+function parseAmount(value) {
+  const text = String(value || '').trim();
+  return amountPattern.test(text) ? Number(text.replace(/\./g, '')) : NaN;
+}
 function syncPaymentFields(root = document) {
   const forms = root.matches?.('form.payment-form') ? [root] : root.querySelectorAll('form.payment-form');
   forms.forEach(form => {
@@ -124,8 +129,9 @@ function syncPaymentFields(root = document) {
     const field = mode === 'add' ? form.elements.received : form.elements.paid_amount;
     const out = form.querySelector('.payment-after');
     if (!out) return;
-    if (!field.value) { out.textContent = ''; return; }
-    const after = mode === 'add' ? paid + digits(field.value) : digits(field.value);
+    const amount = parseAmount(field.value);
+    if (Number.isNaN(amount)) { out.textContent = ''; return; }
+    const after = mode === 'add' ? paid + amount : amount;
     const balance = total - after;
     out.textContent = balance > 0 ? 'Queda ' + money(balance) + ' a cobrar' : balance < 0 ? 'Quedan ' + money(balance) + ' a devolver' : 'Queda saldado';
   });
@@ -481,11 +487,24 @@ document.addEventListener('input', event => {
   if (event.target.matches('form.order-form textarea')) { event.target.form.dataset.notesChanged = '1'; unsavedOrder = true; }
   if (event.target.closest('form.payment-form')) syncPaymentFields(event.target.form);
 });
-// Importes con separador de miles al salir del campo (4000 → 4.000).
+// Importes: se avisa mientras se escribe si el valor no sirve, y al salir del campo se agrega
+// el separador de miles (4000 → 4.000). Un valor inválido (-500, 4,5) queda como está.
+function checkAmount(input) {
+  const text = input.value.trim();
+  let message = '';
+  if (text && Number.isNaN(parseAmount(text))) {
+    message = text.startsWith('-') ? 'El importe no puede ser negativo.' : 'Ingresá un importe en guaraníes, sin decimales (por ejemplo, 15.000).';
+  }
+  input.setCustomValidity(message);
+}
+document.addEventListener('input', event => {
+  if (event.target.matches('input[data-amount]')) checkAmount(event.target);
+});
 document.addEventListener('focusout', event => {
   if (!event.target.matches('input[data-amount]')) return;
-  const digits = event.target.value.replace(/\D/g, '');
-  if (digits) event.target.value = Number(digits).toLocaleString('es-PY');
+  const amount = parseAmount(event.target.value);
+  if (!Number.isNaN(amount)) event.target.value = amount.toLocaleString('es-PY');
+  checkAmount(event.target);
 });
 document.addEventListener('submit', event => {
   if (event.target.matches('form.order-form')) { writeDraft(event.target, {}); unsavedOrder = false; }

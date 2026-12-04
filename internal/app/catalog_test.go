@@ -124,7 +124,7 @@ func TestCatalogVenuesAndProducts(t *testing.T) {
 	if !strings.Contains(c.get("/catalogo").Body, "Panadería (inactivo)") {
 		t.Fatal("no se marca el local inactivo")
 	}
-	if page := c.follow(c.post("/catalogo/locales", url.Values{"name": {"  "}})); !strings.Contains(page.Body, "Revisá el campo name.") {
+	if page := c.follow(c.post("/catalogo/locales", url.Values{"name": {"  "}})); !strings.Contains(page.Body, "Completá «Nombre».") {
 		t.Fatal("se aceptó un local sin nombre")
 	}
 	// Crear un artículo en el local nuevo.
@@ -147,19 +147,26 @@ func TestCatalogVenuesAndProducts(t *testing.T) {
 		t.Fatal("el artículo no aparece en el listado")
 	}
 	// Validaciones de precio y nombre.
-	for _, bad := range []url.Values{productFields("-1"), productFields("1000001"), productFields("abc")} {
-		if p := c.follow(c.post("/catalogo/articulos", bad)); !strings.Contains(p.Body, "Importe, cantidad o identificador inválido.") {
-			t.Fatalf("se aceptó el precio %s", bad.Get("unit_price"))
+	for price, msg := range map[string]string{
+		"-1":      "«Precio unitario» no puede ser negativo.",
+		"1000001": "«Precio unitario» no puede superar G. 1.000.000.",
+		"abc":     "«Precio unitario» debe ser un importe en guaraníes",
+		"4.5":     "«Precio unitario» debe ser un importe en guaraníes",
+		"3,500":   "«Precio unitario» debe ser un importe en guaraníes",
+		"":        "Completá «Precio unitario».",
+	} {
+		if p := c.follow(c.post("/catalogo/articulos", productFields(price))); !strings.Contains(p.Body, msg) {
+			t.Fatalf("precio %q: falta %q", price, msg)
 		}
 	}
 	noName := productFields("5000")
 	noName.Set("name", "")
-	if p := c.follow(c.post("/catalogo/articulos", noName)); !strings.Contains(p.Body, "Revisá el campo name.") {
+	if p := c.follow(c.post("/catalogo/articulos", noName)); !strings.Contains(p.Body, "Completá «Nombre».") {
 		t.Fatal("se aceptó un artículo sin nombre")
 	}
 	long := productFields("5000")
 	long.Set("name", strings.Repeat("x", 121))
-	if p := c.follow(c.post("/catalogo/articulos", long)); !strings.Contains(p.Body, "Revisá el campo name.") {
+	if p := c.follow(c.post("/catalogo/articulos", long)); !strings.Contains(p.Body, "«Nombre» admite hasta 120 caracteres.") {
 		t.Fatal("se aceptó un nombre demasiado largo")
 	}
 	other := productFields("5000")

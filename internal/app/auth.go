@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jmoiron/sqlx"
 	"golang.org/x/crypto/bcrypt"
@@ -36,8 +38,19 @@ func HashPassword(password string) (string, error) {
 	return string(b), err
 }
 
-// ValidPasswordLength: entre 8 y 72 bytes (límite de bcrypt).
-func ValidPasswordLength(p string) bool { return len(p) >= 8 && len(p) <= 72 }
+// PasswordProblem devuelve el motivo por el que una contraseña nueva no sirve, o "":
+// al menos 8 caracteres y hasta 72 bytes (límite de bcrypt).
+func PasswordProblem(p string) string {
+	switch {
+	case utf8.RuneCountInString(p) < 8:
+		return "La nueva contraseña debe tener al menos 8 caracteres."
+	case len(p) > 72:
+		return "La nueva contraseña es demasiado larga."
+	case !utf8.ValidString(p) || strings.ContainsFunc(p, unicode.IsControl):
+		return "La nueva contraseña tiene caracteres no válidos."
+	}
+	return ""
+}
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	name, err := FormText(r, "name", 80, true)

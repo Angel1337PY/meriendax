@@ -332,13 +332,13 @@ func submittedQuantities(r *http.Request) (map[int64]int64, error) {
 			continue
 		}
 		if !strings.HasSuffix(key, "]") || len(values) == 0 {
-			return nil, Fail("Importe, cantidad o identificador inválido.")
+			return nil, Fail(hiddenFieldError)
 		}
 		pid, err := ParseInt(key[len("quantity["):len(key)-1], 1, 1000000000)
 		if err != nil {
 			return nil, err
 		}
-		qty, err := ParseInt(values[len(values)-1], 0, 999)
+		qty, err := ParseQuantity(values[len(values)-1], 999)
 		if err != nil {
 			return nil, err
 		}

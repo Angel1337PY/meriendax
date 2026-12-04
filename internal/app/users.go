@@ -119,8 +119,8 @@ func (s *Server) userAction(action string) HandlerFunc {
 					if password == "" {
 						return Fail("Asigná una contraseña antes de darle el rol de administrador.")
 					}
-					if !ValidPasswordLength(password) {
-						return Fail("La nueva contraseña debe tener entre 8 y 72 bytes.")
+					if msg := PasswordProblem(password); msg != "" {
+						return Fail(msg)
 					}
 					if password != r.PostForm.Get("password_confirmation") {
 						return Fail("La confirmación de contraseña no coincide.")
@@ -145,8 +145,8 @@ func (s *Server) userAction(action string) HandlerFunc {
 				return err
 			case "password":
 				password := r.PostForm.Get("new_password")
-				if !ValidPasswordLength(password) {
-					return Fail("La nueva contraseña debe tener entre 8 y 72 bytes.")
+				if msg := PasswordProblem(password); msg != "" {
+					return Fail(msg)
 				}
 				if password != r.PostForm.Get("password_confirmation") {
 					return Fail("La confirmación de contraseña no coincide.")

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -45,8 +46,8 @@ func setAdmin(args []string) error {
 		fmt.Fscanln(os.Stdin, &line)
 		password = line
 	}
-	if !app.ValidPasswordLength(password) {
-		return fmt.Errorf("la contraseña debe tener entre 8 y 72 bytes")
+	if msg := app.PasswordProblem(password); msg != "" {
+		return errors.New(msg)
 	}
 	hash, err := app.HashPassword(password)
 	if err != nil {
