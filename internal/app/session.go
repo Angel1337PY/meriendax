@@ -28,6 +28,7 @@ type Session struct {
 	Undo       *PaymentUndo `json:"undo,omitempty"`   // pago recién registrado, para deshacerlo una vez
 
 	id      string // sha256 del token de la cookie
+	token   string // token de la cookie, para renovar su vencimiento
 	expires int64
 	dirty   bool
 }
@@ -100,6 +101,9 @@ func (s *Server) sessions(next http.Handler) http.Handler {
 		sess := s.loadSession(r)
 		if sess == nil {
 			sess = s.newSession(w, r)
+		} else if sess.dirty {
+			// Se renueva el vencimiento: también el de la cookie.
+			s.setSessionCookie(w, r, sess.token)
 		}
 		ctx := context.WithValue(r.Context(), keySession, sess)
 		next.ServeHTTP(w, r.WithContext(ctx))
@@ -127,7 +131,7 @@ func (s *Server) loadSession(r *http.Request) *Session {
 	if json.Unmarshal([]byte(row.Data), sess) != nil || sess.CSRF == "" {
 		return nil
 	}
-	sess.id, sess.expires = id, row.Expires
+	sess.id, sess.token, sess.expires = id, c.Value, row.Expires
 	// Renovar el vencimiento como máximo una vez por hora.
 	if row.Expires-time.Now().Unix() < int64((sessionIdle - time.Hour).Seconds()) {
 		sess.dirty = true
@@ -142,11 +146,18 @@ func (s *Server) newSession(w http.ResponseWriter, r *http.Request) *Session {
 }
 
 func (s *Server) issueCookie(w http.ResponseWriter, r *http.Request, sess *Session) {
-	token := randomToken(32)
-	sess.id = sha256Hex(token)
+	sess.token = randomToken(32)
+	sess.id = sha256Hex(sess.token)
+	s.setSessionCookie(w, r, sess.token)
+}
+
+// setSessionCookie guarda la cookie con el mismo vencimiento que la sesión, para que
+// sobreviva a cerrar el navegador o la app instalada (sobre todo en iPhone).
+func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: token, Path: "/", HttpOnly: true,
 		Secure: IsHTTPS(r), SameSite: http.SameSiteLaxMode,
+		MaxAge: int(sessionIdle.Seconds()), Expires: time.Now().Add(sessionIdle),
 	})
 }
 

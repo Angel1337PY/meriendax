@@ -66,3 +66,13 @@ func TestBehindProxy(t *testing.T) {
 		t.Fatalf("debería tomar la última dirección no confiable: %+v", got)
 	}
 }
+
+func TestSessionCookiePersists(t *testing.T) {
+	a := newTestApp(t)
+	w := httptest.NewRecorder()
+	a.S.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/ingresar", nil))
+	c := w.Header().Get("Set-Cookie")
+	if !strings.Contains(c, "meriendax_sid=") || !strings.Contains(c, "Max-Age=43200") {
+		t.Fatalf("la cookie de sesión debe durar lo mismo que la sesión: %s", c)
+	}
+}
