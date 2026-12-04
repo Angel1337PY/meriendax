@@ -11,6 +11,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	s.routesAuth(mux)
 	s.routesAccount(mux)
 	s.routesPasskeys(mux)
+	s.routesData(mux)
 	s.routesUsers(mux)
 	s.routesSystem(mux)
 	s.routesCatalog(mux)

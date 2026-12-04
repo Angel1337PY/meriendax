@@ -39,6 +39,10 @@ Quien hace la acción no recibe su propio aviso. Solo se aceptan dispositivos de
 
 Las claves VAPID se generan solas la primera vez y se guardan en la base (`app_settings`). Si se pierden, cada dispositivo tiene que volver a activar los avisos. El servidor necesita salida a Internet por HTTPS hacia los servicios de avisos (Google, Mozilla, Apple).
 
+### Copia de los datos
+
+En **Datos**, un administrador descarga una copia completa (equipo, catálogo con fotos, recepciones, pedidos, pagos y ajustes) o importa una copia descargada antes, por ejemplo para pasar los datos a otro servidor. Importar pide la contraseña, reemplaza todos los datos, guarda antes un respaldo en `backups/` (`…-antes-de-importar.sqlite`) y cierra todas las sesiones. Acepta copias de versiones anteriores (se ponen al día al importarlas) y rechaza las de versiones más nuevas, las dañadas y las que no tienen un administrador con contraseña. Tamaño máximo: 512 MB.
+
 ### Ingreso con huella
 
 Usa llaves de acceso (WebAuthn): la huella, el rostro o el PIN del dispositivo. Como los avisos, necesita HTTPS (o `localhost`) y queda atada al dominio con el que se registró: si cambia la dirección del sitio, cada persona tiene que volver a agregar su huella.

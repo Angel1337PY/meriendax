@@ -54,6 +54,7 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 | --- | --- | --- |
 | base (`auth.go`) | `GET /ingresar`, `POST /ingresar`, `POST /salir` (`GET /` sin sesión redirige a `/ingresar`) | ingreso con nombre y contraseña |
 | cuenta (`people.go`) | `GET /cuenta/contrasena`, `POST /cuenta/contrasena` | password (contraseña y huellas) |
+| datos (`data.go`) | `GET /ajustes/datos`, `POST /ajustes/datos/exportar` (descarga la base sin sesiones), `POST /ajustes/datos/importar` (multipart leído en partes por el manejador, que revisa el token; el middleware no lo procesa) | data (solo administradores) |
 | huellas (`passkeys.go`) | `POST /ingresar/huella/opciones`, `POST /ingresar/huella`, `POST /cuenta/huellas/opciones`, `POST /cuenta/huellas` (JSON, CSRF en `X-CSRF-Token`, responden `{"redirect"}`), `POST /cuenta/huellas/{id}/quitar` | ingreso y registro con llaves de acceso |
 | PWA (`pwa.go`) | `GET /manifest.webmanifest`, `GET /sw.js`, `GET /offline` | instalación y pantalla sin conexión |
 | base (`users.go`) | `GET /usuarios` (Equipo), `POST /usuarios` (agregar persona), `POST /usuarios/{id}/nombre|rol|contrasena|restablecer|eliminar` | users… |
