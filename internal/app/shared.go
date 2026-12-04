@@ -27,7 +27,8 @@ func CanRecordPayment(u *User, round *Round) bool {
 	return round.Status != "cancelled" && (u.IsAdmin || round.CollectorID == u.ID)
 }
 
-func (s *Server) canViewCollections(r *http.Request, u *User) bool {
+// collectsPayments: administradores y quien organizó alguna recepción (cobran pagos).
+func (s *Server) collectsPayments(r *http.Request, u *User) bool {
 	if u.IsAdmin {
 		return true
 	}

@@ -90,4 +90,4 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 - Todas las cuentas ingresan con nombre y contraseña (sesión `meriendax_sid`): 12 h sin uso para administradores, 30 días para personas.
 - Contraseña inicial: `app.DefaultPassword(nombre)` (nombre + `123`), con `must_change_password=1`; mientras tanto `withUser` solo deja usar `/cuenta/contrasena`, `/salir` y `/avisos` (`mustChangeAllowed`).
 - Las personas se crean desde Equipo o con `meriendax create-users` (`{"users":["Ana","Beto"]}` por stdin). Al arrancar, las cuentas sin contraseña (`app.NoPassword`) reciben la inicial (`AssignDefaultPasswords`).
-- Permisos de persona: edita solo su pedido; ve pedidos y montos de la recepción.
+- Permisos de persona: edita solo su pedido; ve pedidos, montos y cobranzas (sin acciones de pago: `opsCollectionsData.Payable`). Registra pagos quien organiza la recepción o un administrador.

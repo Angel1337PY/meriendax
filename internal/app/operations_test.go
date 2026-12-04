@@ -216,7 +216,7 @@ func TestOpsCollections(t *testing.T) {
 	admin := a.login("Admin", true)
 	collectorID, otherID, personID := a.opsUserID("Organizador"), a.opsUserID("Otro organizador"), a.opsUserID("Participante")
 
-	if res := person.get("/cobranzas"); res.Code != 403 || !strings.Contains(res.Body, "El control de cobranzas está disponible para el organizador de pedidos y los administradores.") {
+	if res := person.get("/cobranzas"); res.Code != 200 || !strings.Contains(res.Body, ">Cobranzas</a>") {
 		t.Fatalf("participante en cobranzas: %d", res.Code)
 	}
 	if res := admin.get("/cobranzas"); res.Code != 200 || !strings.Contains(res.Body, ">Cobranzas</a>") || !strings.Contains(res.Body, "No hay saldos pendientes") {
@@ -252,15 +252,27 @@ func TestOpsCollections(t *testing.T) {
 	mustContain(t, b, "Jo el Pérez")
 	mustNotContain(t, b, "<strong>Participante</strong>")
 
-	if res := collector.get("/cobranzas?round=" + itoa(r2)); res.Code != 403 || !strings.Contains(res.Body, "Solo podés consultar cobranzas de los pedidos que organizaste.") {
-		t.Fatalf("cobranza ajena: %d", res.Code)
+	// Las cobranzas de otra recepción se consultan sin poder registrar pagos.
+	b = collector.get("/cobranzas?round=" + itoa(r2)).Body
+	mustContain(t, b, "<strong>Otro organizador</strong>", "Pendiente")
+	mustNotContain(t, b, "/pago\"", "Otro importe", "Cobrar G.")
+	b = person.get("/recepciones/" + itoa(r1) + "/cobranzas").Body
+	mustContain(t, b, "<strong>Participante</strong>", "Jo el Pérez", "G. 13.000")
+	mustNotContain(t, b, "/pago\"", "Otro importe", "Cobrar G.")
+	if page := person.follow(person.post("/recepciones/"+itoa(r1)+"/pedidos/"+itoa(partial)+"/pago", url.Values{"payment_mode": {"paid"}})); page.Code == 200 && strings.Contains(page.Body, "Pago registrado") {
+		t.Fatal("un participante registró un pago")
+	}
+	var paid int64
+	a.S.DB.Get(&paid, "SELECT paid_amount FROM orders WHERE id=?", partial)
+	if paid != 3000 {
+		t.Fatalf("un participante cambió un pago: %d", paid)
 	}
 	if res := admin.get("/cobranzas?round=999999"); res.Code != 404 || !strings.Contains(res.Body, "Pedido inexistente.") {
 		t.Fatalf("recepción inexistente: %d", res.Code)
 	}
 	b = collector.get("/cobranzas?status=all").Body
-	mustContain(t, b, roundMark(r1))
-	mustNotContain(t, b, roundMark(r2), roundMark(r3))
+	mustContain(t, b, roundMark(r1), roundMark(r2))
+	mustNotContain(t, b, roundMark(r3))
 
 	b = admin.get("/cobranzas?status=all").Body
 	mustContain(t, b, "Control de cobranzas", roundMark(r1), roundMark(r2))

@@ -269,6 +269,9 @@ type opsCollectionsData struct {
 	Hidden  map[string]string
 	Groups  []opsCollectionGroup
 	Status  string // pending o all
+	// Recepciones en las que la cuenta registra pagos; AllPayable para administradores.
+	Payable    map[int64]bool
+	AllPayable bool
 }
 
 // opsCollectionGroup reúne los pedidos de una misma recepción en Cobranzas.
@@ -317,19 +320,18 @@ func (s *Server) renderCollections(w http.ResponseWriter, r *http.Request, round
 func (s *Server) loadCollections(r *http.Request, round int64) (*opsCollectionsData, error) {
 	u := CurrentUser(r)
 	ctx := r.Context()
-	if !s.canViewCollections(r, u) {
-		return nil, forbidden("El control de cobranzas está disponible para el organizador de pedidos y los administradores.")
-	}
-	d := &opsCollectionsData{Round: round, ShowAll: QueryText(r, "status") == "all", Q: QueryText(r, "q")}
-	var one int
-	if d.Round > 0 && !u.IsAdmin {
-		err := s.DB.GetContext(ctx, &one, "SELECT 1 FROM rounds WHERE id=? AND collector_id=?", d.Round, u.ID)
-		if db.IsNoRows(err) {
-			return nil, forbidden("Solo podés consultar cobranzas de los pedidos que organizaste.")
-		} else if err != nil {
+	// Todo el equipo consulta las cobranzas; los pagos los registra quien organiza o un administrador.
+	d := &opsCollectionsData{Round: round, ShowAll: QueryText(r, "status") == "all", Q: QueryText(r, "q"), AllPayable: u.IsAdmin, Payable: map[int64]bool{}}
+	if !u.IsAdmin {
+		var mine []int64
+		if err := s.DB.SelectContext(ctx, &mine, "SELECT id FROM rounds WHERE collector_id=?", u.ID); err != nil {
 			return nil, err
 		}
+		for _, id := range mine {
+			d.Payable[id] = true
+		}
 	}
+	var one int
 	if d.Round > 0 {
 		err := s.DB.GetContext(ctx, &one, "SELECT 1 FROM rounds WHERE id=?", d.Round)
 		if db.IsNoRows(err) {
@@ -338,10 +340,7 @@ func (s *Server) loadCollections(r *http.Request, round int64) (*opsCollectionsD
 			return nil, err
 		}
 	}
-	scope := "collector"
-	if u.IsAdmin {
-		scope = "all"
-	}
+	scope := "all"
 	q, args := BillingQuery(scope, u.ID, d.Round, BillAll)
 	var where []string
 	if !d.ShowAll {

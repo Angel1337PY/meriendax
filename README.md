@@ -2,7 +2,7 @@
 
 Pedidos de merienda del equipo y cuentas claras. Una recepción abierta a la vez: cada persona elige su merienda, el organizador entrega al local un resumen y registra quién pagó.
 
-- **Personas del equipo:** ingresan con su nombre y contraseña. La contraseña inicial es su nombre seguido de 123 (Ana → `Ana123`) y se cambia en el primer ingreso. Cada persona edita solo su pedido; ve los pedidos y montos del equipo.
+- **Personas del equipo:** ingresan con su nombre y contraseña. La contraseña inicial es su nombre seguido de 123 (Ana → `Ana123`) y se cambia en el primer ingreso. Cada persona edita solo su pedido; ve los pedidos, montos y cobranzas del equipo, sin registrar pagos.
 - **Administradores:** organizan las recepciones, cobran, controlan la entrega y mantienen el catálogo y el equipo.
 
 Stack: Go (`net/http`, `html/template`), htmx, SQLite (`modernc.org/sqlite`, sin cgo), Tailwind CSS v4 y Typst para el PDF del local. Se instala como PWA.

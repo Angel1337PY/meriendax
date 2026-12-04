@@ -117,7 +117,7 @@ func (s *Server) view(r *http.Request, title, screen string, data any) *View {
 		}
 	}
 	if v.User != nil {
-		v.CanViewCollections = s.canViewCollections(r, v.User)
+		v.CanViewCollections = true // todo el equipo consulta las cobranzas; cobra quien organiza
 	}
 	return v
 }

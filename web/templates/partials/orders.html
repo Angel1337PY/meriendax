@@ -9,7 +9,7 @@
 <a href="/recepciones/{{$r.ID}}/resumen" {{if eq .Screen "summary"}}aria-current="page"{{end}}>Resumen<span class="tab-long"> de artículos</span></a>
 {{if $c.Open}}<a href="/recepciones/{{$r.ID}}/personas/{{.User.ID}}" {{if and (eq .Screen "edit") (eq $c.EditID .User.ID)}}aria-current="page"{{end}}>Mi pedido</a>{{end}}
 {{if or $c.Collector .User.IsAdmin}}<a href="/recepciones/{{$r.ID}}/entrega" {{if eq .Screen "delivery"}}aria-current="page"{{end}}>Entrega</a>{{end}}
-{{if or $c.Collector $c.CanRecordPayments}}<a href="/recepciones/{{$r.ID}}/cobranzas" {{if eq .Screen "round-collections"}}aria-current="page"{{end}}>Cobranzas</a>{{end}}
+<a href="/recepciones/{{$r.ID}}/cobranzas" {{if eq .Screen "round-collections"}}aria-current="page"{{end}}>Cobranzas</a>
 </nav>{{end}}
 
 {{/* Selector de artículos con cantidades. Recibe *EditorData. Debe ir dentro de un <form class="order-form">. */}}

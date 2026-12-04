@@ -98,7 +98,7 @@ func (s *Server) homeUser(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	if s.canViewCollections(r, u) {
+	if s.collectsPayments(r, u) {
 		scope := "collector"
 		if u.IsAdmin {
 			scope = "all"
