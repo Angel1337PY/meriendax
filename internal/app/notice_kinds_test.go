@@ -97,8 +97,8 @@ func TestNoticeKinds(t *testing.T) {
 
 	admin.get("/recepciones/1")
 	admin.post("/recepciones/1/cancelar", nil)
-	if got := sent("cancelada"); got != "/ana" {
-		t.Fatalf("la cancelación se avisa a quienes pidieron: %s", got)
+	if got := sent("cancelada"); !strings.Contains(got, "/ana") || !strings.Contains(got, "/beto") {
+		t.Fatalf("la cancelación se avisa a todo el equipo: %s", got)
 	}
 
 	// Aviso de prueba: solo a los dispositivos de quien lo pide.

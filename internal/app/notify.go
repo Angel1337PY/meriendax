@@ -137,10 +137,10 @@ type NoticeKind struct {
 
 var noticeKinds = []NoticeKind{
 	{Key: "round_opened", Label: "Recepción abierta", To: "Todo el equipo"},
-	{Key: "round_closed", Label: "Recepción cerrada", To: "Quienes pidieron"},
+	{Key: "round_closed", Label: "Recepción cerrada", To: "Todo el equipo"},
 	{Key: "delivery_complete", Label: "Llegó la merienda", To: "Quienes pidieron"},
 	{Key: "payment_recorded", Label: "Pago registrado", To: "La persona del pedido"},
-	{Key: "round_cancelled", Label: "Recepción cancelada", To: "Quienes pidieron"},
+	{Key: "round_cancelled", Label: "Recepción cancelada", To: "Todo el equipo"},
 }
 
 func noticeSetting(key string) string { return "notice:" + key }
@@ -288,14 +288,10 @@ func (s *Server) roundNoticeInfo(roundID int64) (roundNoticeInfo, bool) {
 	return r, true
 }
 
-// roundCustomers: personas con pedido en la recepción (activo, o cancelado con algo cobrado), salvo except.
-func (s *Server) roundCustomers(roundID, except int64, activeOnly bool) []int64 {
-	q := "SELECT DISTINCT user_id FROM orders WHERE round_id=? AND user_id IS NOT NULL AND user_id<>? AND (status='active'"
-	if !activeOnly {
-		q += " OR paid_amount>0"
-	}
+// roundCustomers: personas con un pedido activo en la recepción, salvo except.
+func (s *Server) roundCustomers(roundID, except int64) []int64 {
 	var ids []int64
-	if err := s.DB.Select(&ids, q+")", roundID, except); err != nil {
+	if err := s.DB.Select(&ids, "SELECT DISTINCT user_id FROM orders WHERE round_id=? AND user_id IS NOT NULL AND user_id<>? AND status='active'", roundID, except); err != nil {
 		s.Log.Error("no se pudieron leer los pedidos para el aviso", "err", err)
 	}
 	return ids
@@ -319,7 +315,7 @@ func (s *Server) notifyRoundOpened(roundID, openedBy int64) {
 	}, openedBy)
 }
 
-// notifyRoundFinished avisa a quienes pidieron que la recepción se cerró o se canceló.
+// notifyRoundFinished avisa al equipo que la recepción se cerró o se canceló.
 func (s *Server) notifyRoundFinished(roundID, by int64, cancelled bool) {
 	r, ok := s.roundNoticeInfo(roundID)
 	if !ok {
@@ -329,9 +325,9 @@ func (s *Server) notifyRoundFinished(roundID, by int64, cancelled bool) {
 	kind := "round_closed"
 	if cancelled {
 		kind = "round_cancelled"
-		n.Title, n.Body = "Recepción cancelada · "+r.Venue, "Se cancelaron los pedidos; lo cobrado se devuelve."
+		n.Title, n.Body = "Recepción cancelada · "+r.Venue, "No se hace el pedido; lo cobrado se devuelve."
 	}
-	s.notifyUsers(kind, n, s.roundCustomers(roundID, by, !cancelled))
+	s.notifyAll(kind, n, by)
 }
 
 // notifyDeliveryComplete avisa a quienes pidieron que se recibió toda la entrega.
@@ -345,7 +341,7 @@ func (s *Server) notifyDeliveryComplete(roundID, by int64) {
 		Body:  r.Collector + " ya recibió todo el pedido.",
 		URL:   roundPath(roundID),
 		Tag:   roundTag("entrega", roundID),
-	}, s.roundCustomers(roundID, by, true))
+	}, s.roundCustomers(roundID, by))
 }
 
 // notifyPayment avisa a la persona del pedido que se registró un cobro o una devolución.

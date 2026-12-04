@@ -27,8 +27,7 @@ Después, desde **Equipo**, el administrador agrega a cada persona con su nombre
 
 Cada persona puede tocar **Activar avisos** en el menú. Se avisa cuando:
 
-- se abre una recepción (a todo el equipo);
-- se cierra o se cancela una recepción (a quienes pidieron);
+- se abre, se cierra o se cancela una recepción (a todo el equipo);
 - se recibió toda la entrega (a quienes pidieron);
 - se registra un pago o una devolución (a la persona del pedido).
 
