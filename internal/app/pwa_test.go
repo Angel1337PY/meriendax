@@ -40,7 +40,7 @@ func TestPWAEndpoints(t *testing.T) {
 	if res.Code != 200 || !strings.Contains(res.Body, "Sin conexión") {
 		t.Fatalf("pantalla sin conexión: %d", res.Code)
 	}
-	if res.Header.Get("Set-Cookie") != "" || !strings.Contains(res.Body, `{&#34;X-CSRF-Token&#34;:&#34;&#34;}`) && !strings.Contains(res.Body, `"X-CSRF-Token":""`) {
+	if res.Header.Get("Set-Cookie") != "" || !strings.Contains(res.Body, `data-csrf=""`) {
 		t.Fatal("la pantalla sin conexión no debe llevar datos de sesión")
 	}
 

@@ -20,9 +20,9 @@
 <script src="/static/htmx.min.js?v={{.Assets}}" defer></script>
 <script src="/static/app.js?v={{.Assets}}" defer></script>
 </head>
-<body hx-boost="true" hx-disabled-elt="find button[type=submit], find button:not([type])" hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<body hx-boost="true" hx-disabled-elt="find button[type=submit], find button:not([type])">
 <div class="loading-bar" aria-hidden="true"></div>
-<div class="shell">
+<div class="shell" data-csrf="{{.CSRF}}">
 <header class="rail">
 <a class="brand" href="/" aria-label="MeriendaX, inicio"><img src="/static/brand.svg" alt="" width="32" height="40"><span>MeriendaX</span></a>
 <button type="button" class="menu-toggle compact" popovertarget="main-nav" data-tour="menu">Menú</button>

@@ -171,6 +171,15 @@ function watchMenuSections() {
   document.querySelectorAll('.menu-section').forEach(section => sectionSpy.observe(section));
 }
 
+// Token CSRF de la pantalla actual. Está en .shell porque htmx reemplaza el contenido del body
+// (no sus atributos): así se actualiza al ingresar o salir sin recargar.
+function csrfToken() {
+  return document.querySelector('.shell[data-csrf]')?.dataset.csrf || '';
+}
+document.addEventListener('htmx:configRequest', event => {
+  event.detail.headers['X-CSRF-Token'] = csrfToken();
+});
+
 function init(root) {
   measureRail();
   watchMenuSections();
@@ -559,7 +568,7 @@ function sameKey(buffer) {
 }
 
 async function pushPost(path, body) {
-  const token = JSON.parse(document.body.getAttribute('hx-headers') || '{}')['X-CSRF-Token'] || '';
+  const token = csrfToken();
   const res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error('avisos ' + res.status);
 }
@@ -570,7 +579,9 @@ async function subscribePush(registration) {
   return sub;
 }
 
+let pushOn = false;
 function showPushState(on) {
+  pushOn = on;
   document.querySelectorAll('[data-push-toggle]').forEach(button => {
     button.hidden = !on && Notification.permission === 'denied';
     button.textContent = on ? 'Desactivar avisos' : 'Activar avisos';
@@ -645,7 +656,18 @@ document.addEventListener('click', event => {
   showInstall(false);
   prompt.prompt().catch(() => {});
 });
-document.addEventListener('htmx:afterSettle', () => showInstall(Boolean(installPrompt)));
+
+// Al cambiar de pantalla el menú se vuelve a dibujar con los botones ocultos: se restituye
+// enseguida el último estado conocido y después se confirma con el navegador.
+function restorePwaButtons() {
+  showInstall(Boolean(installPrompt));
+  if (!pushSupported) return;
+  showPushState(pushOn && Notification.permission === 'granted');
+  syncPush().catch(() => {});
+}
+document.addEventListener('htmx:afterSwap', restorePwaButtons);
+document.addEventListener('htmx:historyRestore', restorePwaButtons);
+window.addEventListener('pageshow', event => { if (event.persisted) restorePwaButtons(); });
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
