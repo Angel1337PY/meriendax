@@ -33,14 +33,12 @@ var (
 type reportRow struct {
 	Name     string `json:"name"`
 	Quantity int64  `json:"quantity"`
-	Total    int64  `json:"total"`
 }
 
-// reportData son los datos que recibe la plantilla Typst.
+// reportData son los datos que recibe la plantilla Typst: el local y sus artículos.
 type reportData struct {
-	Venue   string      `json:"venue"`
-	Heading string      `json:"heading"`
-	Rows    []reportRow `json:"rows"`
+	Venue string      `json:"venue"`
+	Rows  []reportRow `json:"rows"`
 }
 
 // typstVersions guarda la salida de "typst --version" por ejecutable.
@@ -68,13 +66,9 @@ func (s *Server) summaryReportData(ctx context.Context, round *Round) ([]byte, e
 	if err := s.DB.SelectContext(ctx, &lines, q, args...); err != nil {
 		return nil, err
 	}
-	d := reportData{
-		Venue:   round.VenueName,
-		Heading: fmt.Sprintf("Recepción %03d", round.ID) + " · " + FormatDateTime(round.CreatedAt) + " · " + RoundStatusLabels[round.Status],
-		Rows:    make([]reportRow, len(lines)),
-	}
+	d := reportData{Venue: round.VenueName, Rows: make([]reportRow, len(lines))}
 	for i, l := range lines {
-		d.Rows[i] = reportRow{Name: l.ProductName, Quantity: l.Quantity, Total: l.Total}
+		d.Rows[i] = reportRow{Name: l.ProductName, Quantity: l.Quantity}
 	}
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
@@ -113,6 +107,8 @@ func (s *Server) SummaryPDF(ctx context.Context, round *Round) ([]byte, error) {
 	h.Write(data)
 	h.Write([]byte{0})
 	h.Write(reports.SummaryTemplate)
+	h.Write([]byte{0})
+	h.Write(reports.FontsDigest)
 	h.Write([]byte{0})
 	h.Write([]byte(version))
 	cacheDir := filepath.Join(s.Config.DataDir, "reports", "cache")
@@ -168,10 +164,14 @@ func (s *Server) compileReport(ctx context.Context, data []byte) ([]byte, error)
 	if err := os.WriteFile(filepath.Join(work, "resumen.typ"), reports.SummaryTemplate, 0o600); err != nil {
 		return nil, err
 	}
+	fontDir := filepath.Join(work, "fonts")
+	if err := os.CopyFS(fontDir, reports.Fonts); err != nil {
+		return nil, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, reportTimeout)
 	defer cancel()
 	out := filepath.Join(work, "out.pdf")
-	cmd := exec.CommandContext(ctx, s.Config.Typst, "compile", "--root", work, "--ignore-system-fonts",
+	cmd := exec.CommandContext(ctx, s.Config.Typst, "compile", "--root", work, "--ignore-system-fonts", "--font-path", filepath.Join(fontDir, "fonts"),
 		"--input", "data=data.json", filepath.Join(work, "resumen.typ"), out)
 	cmd.Dir = work
 	cmd.Env = []string{"HOME=" + work, "TMPDIR=" + work}

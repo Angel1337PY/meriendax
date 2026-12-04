@@ -107,7 +107,7 @@ El reporte PDF necesita el binario de Typst (`--typst` o `MERIENDAX_TYPST`).
 | `internal/importer` | Importación de la base anterior. |
 | `internal/push` | Envío de avisos Web Push (VAPID y cifrado RFC 8291). |
 | `web/templates`, `web/static` | Plantillas, estilos, scripts, fuentes, íconos y service worker. |
-| `reports` | Plantilla Typst del reporte para el local. |
+| `reports` | Plantilla Typst del reporte para el local y sus fuentes (Archivo y Barlow Condensed en TTF, licencia OFL). |
 | `docs` | Convenciones del código y plan de la migración. |
 
 Diseño: `PRODUCT.md` (producto) y `.impeccable/surfaces/` (dirección visual).

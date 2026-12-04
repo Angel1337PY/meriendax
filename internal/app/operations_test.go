@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -367,11 +368,11 @@ func TestOpsSummaryReport(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := string(out)
-		mustContain(t, text, "COCO LOLI", fmt.Sprintf("Recepción %03d", round), "19/11/2026 15:54", "Abierta", "Açaí clásico con frutas", "Producto reporte 35",
-			"Artículo", "Cantidad", "Total (G.)", "Página 1", "$(touch injected) #[x]")
-		mustNotContain(t, text, "NO_DEBE_SALIR_CANCELADO", "Nombre nuevo")
-		if !strings.Contains(strings.Join(strings.Fields(text), " "), "TOTAL 37 37.632") {
-			t.Fatalf("total del reporte:\n%s", text)
+		// Solo el local, los artículos y sus cantidades.
+		mustContain(t, text, "COCO LOLI", "Açaí clásico con frutas", "Producto reporte 35", "ARTÍCULO", "CANTIDAD", "$(touch injected) #[x]")
+		mustNotContain(t, text, "NO_DEBE_SALIR_CANCELADO", "Nombre nuevo", "Recepción", "Abierta", "TOTAL", "Total", "G.", "37.632")
+		if !regexp.MustCompile(`Açaí clásico con frutas\s+3\b`).MatchString(text) {
+			t.Fatalf("cantidad del artículo agrupado:\n%s", text)
 		}
 	}
 
@@ -420,7 +421,7 @@ func TestOpsSummaryReport(t *testing.T) {
 		cmd := exec.Command(pdftotext, "-", "-")
 		cmd.Stdin = bytes.NewReader([]byte(res.Body))
 		out, _ := cmd.Output()
-		mustContain(t, string(out), "Resumen para el local: no hay artículos activos en este pedido.")
+		mustContain(t, string(out), "No hay artículos en los pedidos activos.")
 	}
 	if res := admin.get("/recepciones/999999/reporte.pdf"); res.Code != 404 {
 		t.Fatalf("recepción inexistente: %d", res.Code)
