@@ -21,14 +21,15 @@ const (
 
 // Session guarda el estado de un visitante. Se persiste en la tabla sessions.
 type Session struct {
-	UID        int64        `json:"uid,omitempty"`
-	AuthToken  string       `json:"auth_token,omitempty"`
-	CSRF       string       `json:"csrf"`
-	Flash      string       `json:"flash,omitempty"`
-	FlashError string       `json:"flash_error,omitempty"`
-	Placed     int64        `json:"placed,omitempty"` // comanda recién guardada o cobrada, para animarla una vez
-	Undo       *PaymentUndo `json:"undo,omitempty"`   // pago recién registrado, para deshacerlo una vez
-	Long       bool         `json:"long,omitempty"`   // sesión de una persona (no administradora)
+	UID        int64             `json:"uid,omitempty"`
+	AuthToken  string            `json:"auth_token,omitempty"`
+	CSRF       string            `json:"csrf"`
+	Flash      string            `json:"flash,omitempty"`
+	FlashError string            `json:"flash_error,omitempty"`
+	Placed     int64             `json:"placed,omitempty"`  // comanda recién guardada o cobrada, para animarla una vez
+	Undo       *PaymentUndo      `json:"undo,omitempty"`    // pago recién registrado, para deshacerlo una vez
+	Long       bool              `json:"long,omitempty"`    // sesión de una persona (no administradora)
+	Passkey    *PasskeyChallenge `json:"passkey,omitempty"` // desafío pendiente de una llave de acceso
 
 	id      string // sha256 del token de la cookie
 	token   string // token de la cookie, para renovar su vencimiento

@@ -75,7 +75,16 @@ func (s *Server) routesAccount(mux *http.ServeMux) {
 }
 
 func (s *Server) passwordPage(w http.ResponseWriter, r *http.Request) error {
-	return s.Render(w, r, "password", "Cambiar contraseña", "password", nil)
+	u := CurrentUser(r)
+	passkeys, err := s.loadPasskeys(r, u.ID)
+	if err != nil {
+		return err
+	}
+	title := "Contraseña y huella"
+	if u.MustChange {
+		title = "Cambiar contraseña"
+	}
+	return s.Render(w, r, "password", title, "password", map[string]any{"Passkeys": passkeys})
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
@@ -119,10 +128,11 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
 }
 
 // mustChangeAllowed: rutas disponibles mientras la cuenta tiene que cambiar la contraseña inicial.
+// En el primer ingreso también se puede agregar la huella.
 func mustChangeAllowed(path string) bool {
 	switch path {
-	case "/cuenta/contrasena", "/salir", "/avisos", "/avisos/quitar":
+	case "/cuenta/contrasena", "/salir", "/avisos", "/avisos/quitar", "/cuenta/huellas/opciones", "/cuenta/huellas":
 		return true
 	}
-	return false
+	return strings.HasPrefix(path, "/cuenta/huellas/") && strings.HasSuffix(path, "/quitar")
 }

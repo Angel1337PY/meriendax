@@ -79,7 +79,7 @@ func readSubscription(r *http.Request) (push.Subscription, error) {
 func (s *Server) subscribePush(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Error(w, "Elegí tu nombre para continuar.", http.StatusForbidden)
+		http.Error(w, "Iniciá sesión para continuar.", http.StatusForbidden)
 		return
 	}
 	sub, err := readSubscription(r)

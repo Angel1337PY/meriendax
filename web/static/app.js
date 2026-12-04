@@ -656,6 +656,94 @@ document.addEventListener('click', event => {
 
 if (pushSupported) window.addEventListener('load', () => { syncPush().catch(() => {}); });
 
+// ---------- Ingreso con huella (llaves de acceso) ----------
+// Los botones aparecen solo si el dispositivo tiene huella, rostro o PIN para WebAuthn.
+const b64url = {
+  encode(buffer) {
+    return btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+  decode(text) { return keyBytes(text); },
+};
+
+async function passkeyPost(path, body) {
+  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() }, body: JSON.stringify(body || {}) });
+  const type = res.headers.get('Content-Type') || '';
+  if (!type.includes('application/json')) { location.reload(); throw new Error('huella ' + res.status); }
+  return res.json();
+}
+
+function follow(data) {
+  if (data && data.redirect) { location.assign(data.redirect); return true; }
+  return false;
+}
+
+let passkeyReady = null;
+function passkeySupported() {
+  if (!passkeyReady) {
+    passkeyReady = window.isSecureContext && window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+      ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false)
+      : Promise.resolve(false);
+  }
+  return passkeyReady;
+}
+
+function showPasskeyButtons() {
+  passkeySupported().then(on => {
+    if (!on) return;
+    document.querySelectorAll('[data-passkey-login], [data-passkey-add], [data-passkey-section]').forEach(el => { el.hidden = false; });
+  });
+}
+
+async function passkeyLogin() {
+  const options = await passkeyPost('/ingresar/huella/opciones');
+  if (follow(options)) return;
+  const credential = await navigator.credentials.get({ publicKey: {
+    challenge: b64url.decode(options.challenge), rpId: options.rpId, timeout: options.timeout, userVerification: 'required', allowCredentials: [],
+  } });
+  const r = credential.response;
+  follow(await passkeyPost('/ingresar/huella', {
+    id: b64url.encode(credential.rawId),
+    clientDataJSON: b64url.encode(r.clientDataJSON),
+    authenticatorData: b64url.encode(r.authenticatorData),
+    signature: b64url.encode(r.signature),
+    userHandle: r.userHandle ? b64url.encode(r.userHandle) : '',
+  }));
+}
+
+async function passkeyAdd() {
+  const options = await passkeyPost('/cuenta/huellas/opciones');
+  if (follow(options)) return;
+  const credential = await navigator.credentials.create({ publicKey: {
+    challenge: b64url.decode(options.challenge),
+    rp: { id: options.rpId, name: 'MeriendaX' },
+    user: { id: b64url.decode(options.user.id), name: options.user.name, displayName: options.user.name },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+    excludeCredentials: options.exclude.map(id => ({ type: 'public-key', id: b64url.decode(id) })),
+    attestation: 'none',
+    timeout: options.timeout,
+  } });
+  const r = credential.response;
+  follow(await passkeyPost('/cuenta/huellas', {
+    id: b64url.encode(credential.rawId),
+    clientDataJSON: b64url.encode(r.clientDataJSON),
+    attestationObject: b64url.encode(r.attestationObject),
+  }));
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-passkey-login], [data-passkey-add]');
+  if (!button) return;
+  button.disabled = true;
+  const run = button.hasAttribute('data-passkey-login') ? passkeyLogin : passkeyAdd;
+  // Si la persona cancela o el dispositivo no responde, el botón queda disponible otra vez.
+  run().catch(() => {}).finally(() => { button.disabled = false; });
+});
+
+document.addEventListener('htmx:afterSwap', showPasskeyButtons);
+document.addEventListener('htmx:historyRestore', showPasskeyButtons);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showPasskeyButtons); else showPasskeyButtons();
+
 // ---------- Instalar la aplicación ----------
 // Chrome, Edge y Android ofrecen instalarla; el botón aparece solo entonces.
 let installPrompt = null;

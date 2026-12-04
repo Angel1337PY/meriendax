@@ -2,7 +2,7 @@
 
 Pedidos de merienda del equipo y cuentas claras. Una recepción abierta a la vez: cada persona elige su merienda, el organizador entrega al local un resumen y registra quién pagó.
 
-- **Personas del equipo:** ingresan con su nombre y contraseña. La contraseña inicial es su nombre seguido de 123 (Ana → `Ana123`) y se cambia en el primer ingreso. Cada persona edita solo su pedido; ve los pedidos, montos y cobranzas del equipo, sin registrar pagos.
+- **Personas del equipo:** ingresan con su nombre y contraseña. La contraseña inicial es su nombre seguido de 123 (Ana → `Ana123`) y se cambia en el primer ingreso, donde también se puede agregar la huella para ingresar sin contraseña. Cada persona edita solo su pedido; ve los pedidos, montos y cobranzas del equipo, sin registrar pagos.
 - **Administradores:** organizan las recepciones, cobran, controlan la entrega y mantienen el catálogo y el equipo.
 
 Stack: Go (`net/http`, `html/template`), htmx, SQLite (`modernc.org/sqlite`, sin cgo), Tailwind CSS v4 y Typst para el PDF del local. Se instala como PWA.
@@ -21,7 +21,7 @@ Crear el primer administrador (la contraseña se lee de la variable, no de los a
 docker compose exec -e MERIENDAX_PASSWORD='una-clave-segura' meriendax meriendax set-admin --name Carla
 ```
 
-Después, desde **Equipo**, el administrador agrega a cada persona con su nombre. Con **Restablecer contraseña** la cuenta vuelve a la contraseña inicial.
+Después, desde **Equipo**, el administrador agrega a cada persona con su nombre. Con **Restablecer contraseña** la cuenta vuelve a la contraseña inicial y se quitan sus huellas.
 
 ### Avisos en el celular (Web Push)
 
@@ -38,6 +38,10 @@ Quien hace la acción no recibe su propio aviso. Solo se aceptan dispositivos de
 - **Contacto VAPID**: `MERIENDAX_PUSH_CONTACT` (o `--push-contact`) con un `mailto:` o `https:` del responsable; Apple lo exige. Por defecto se usa `mailto:meriendax@localhost`.
 
 Las claves VAPID se generan solas la primera vez y se guardan en la base (`app_settings`). Si se pierden, cada dispositivo tiene que volver a activar los avisos. El servidor necesita salida a Internet por HTTPS hacia los servicios de avisos (Google, Mozilla, Apple).
+
+### Ingreso con huella
+
+Usa llaves de acceso (WebAuthn): la huella, el rostro o el PIN del dispositivo. Como los avisos, necesita HTTPS (o `localhost`) y queda atada al dominio con el que se registró: si cambia la dirección del sitio, cada persona tiene que volver a agregar su huella.
 
 ### Instalar como aplicación (PWA)
 

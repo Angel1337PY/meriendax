@@ -53,7 +53,8 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 | Dominio (archivo) | Método y ruta | Pantalla / acción |
 | --- | --- | --- |
 | base (`auth.go`) | `GET /ingresar`, `POST /ingresar`, `POST /salir` (`GET /` sin sesión redirige a `/ingresar`) | ingreso con nombre y contraseña |
-| cuenta (`people.go`) | `GET /cuenta/contrasena`, `POST /cuenta/contrasena` | password (cambiar la propia contraseña) |
+| cuenta (`people.go`) | `GET /cuenta/contrasena`, `POST /cuenta/contrasena` | password (contraseña y huellas) |
+| huellas (`passkeys.go`) | `POST /ingresar/huella/opciones`, `POST /ingresar/huella`, `POST /cuenta/huellas/opciones`, `POST /cuenta/huellas` (JSON, CSRF en `X-CSRF-Token`, responden `{"redirect"}`), `POST /cuenta/huellas/{id}/quitar` | ingreso y registro con llaves de acceso |
 | PWA (`pwa.go`) | `GET /manifest.webmanifest`, `GET /sw.js`, `GET /offline` | instalación y pantalla sin conexión |
 | base (`users.go`) | `GET /usuarios` (Equipo), `POST /usuarios` (agregar persona), `POST /usuarios/{id}/nombre|rol|contrasena|restablecer|eliminar` | users… |
 | base (`photos.go`) | `GET /fotos/{id}` | foto de un artículo |
@@ -90,4 +91,5 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 - Todas las cuentas ingresan con nombre y contraseña (sesión `meriendax_sid`): 12 h sin uso para administradores, 30 días para personas.
 - Contraseña inicial: `app.DefaultPassword(nombre)` (nombre + `123`), con `must_change_password=1`; mientras tanto `withUser` solo deja usar `/cuenta/contrasena`, `/salir` y `/avisos` (`mustChangeAllowed`).
 - Las personas se crean desde Equipo o con `meriendax create-users` (`{"users":["Ana","Beto"]}` por stdin). Al arrancar, las cuentas sin contraseña (`app.NoPassword`) reciben la inicial (`AssignDefaultPasswords`).
+- Huellas: llaves de acceso WebAuthn verificadas en `internal/webauthn` (solo biblioteca estándar; ES256 y RS256, atestación "none", verificación del usuario obligatoria). Tabla `passkeys`; el desafío vive en la sesión y sirve una vez. Se pueden agregar durante el primer ingreso; restablecer o reiniciar la contraseña de otra cuenta las borra. Pruebas con `internal/webauthn/webauthntest`.
 - Permisos de persona: edita solo su pedido; ve pedidos, montos y cobranzas (sin acciones de pago: `opsCollectionsData.Payable`). Registra pagos quien organiza la recepción o un administrador.

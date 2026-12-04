@@ -99,19 +99,25 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	if found.AuthToken != nil {
 		token = *found.AuthToken
 	}
+	return s.startUserSession(w, r, found.ID, token, found.IsAdmin, found.MustChange)
+}
+
+// startUserSession abre la sesión de la cuenta (con contraseña o con huella) y la lleva al
+// inicio, o a cambiar la contraseña inicial si todavía no lo hizo.
+func (s *Server) startUserSession(w http.ResponseWriter, r *http.Request, id int64, token string, isAdmin, mustChange bool) error {
 	if token == "" {
 		token = randomHex(32)
-		if _, err := s.DB.ExecContext(r.Context(), "UPDATE users SET auth_token=? WHERE id=?", token, found.ID); err != nil {
+		if _, err := s.DB.ExecContext(r.Context(), "UPDATE users SET auth_token=? WHERE id=?", token, id); err != nil {
 			return err
 		}
 	}
 	s.RegenerateSession(w, r)
 	sess := sessionFrom(r)
-	sess.UID, sess.AuthToken = found.ID, token
+	sess.UID, sess.AuthToken = id, token
 	// Las personas quedan conectadas más tiempo que los administradores.
-	sess.Long = !found.IsAdmin
+	sess.Long = !isAdmin
 	s.setSessionCookie(w, r, sess.token, sess.idle())
-	if found.MustChange {
+	if mustChange {
 		redirect(w, r, "/cuenta/contrasena")
 		return nil
 	}

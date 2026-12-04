@@ -11,6 +11,6 @@
 <div data-step data-target="pick"><h2>Elegí tu merienda</h2><p>Cuando hay una recepción abierta, tocá este botón, poné las cantidades y guardá.</p></div>
 {{if .Data.Active}}<div data-step data-target="team-order"><h2>Tu pedido, junto al del equipo</h2><p>Podés cambiarlo hasta que se cierre la recepción.</p></div>{{end}}
 {{if .Data.Pending.Debts}}<div data-step data-target="pending"><h2>Cuentas claras</h2><p>Si te queda algo por pagar, aparece en Mis pedidos pendientes. El organizador registra los pagos.</p></div>{{end}}
-<div data-step data-target="me" data-fallback="menu"><h2>Tu contraseña</h2><p>Podés cambiarla cuando quieras desde acá.</p></div>
+<div data-step data-target="me" data-fallback="menu"><h2>Contraseña y huella</h2><p>Cambiá tu contraseña o agregá tu huella desde acá.</p></div>
 </template>{{end}}{{end}}
 <div class="tour" id="tour" hidden><div class="tour-ring" aria-hidden="true"></div><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1"><div class="tour-body"></div><div class="tour-actions"><p class="tour-count" aria-live="polite"></p><button type="button" class="ghost compact" data-tour-skip>Saltar</button><span><button type="button" class="secondary compact" data-tour-prev>Anterior</button> <button type="button" class="primary compact" data-tour-next>Siguiente</button></span></div></section></div>{{end}}

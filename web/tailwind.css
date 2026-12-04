@@ -403,6 +403,7 @@
 
   .add-person { margin: 0; }
   .auth h2 { margin-bottom: .25rem; }
+  .auth [data-passkey-login] { margin-top: .75rem; }
   .auth .small { margin: 1.25rem 0 0; }
 
   /* ---------- Vista de fotos ---------- */

@@ -155,14 +155,20 @@ func (s *Server) userAction(action string) HandlerFunc {
 					sess := sessionFrom(r)
 					sess.AuthToken = token
 					sess.Changed()
+					return nil
 				}
-				return nil
+				// Reiniciar la contraseña de otra cuenta también quita sus huellas (dispositivo perdido).
+				_, err = tx.ExecContext(r.Context(), "DELETE FROM passkeys WHERE user_id=?", targetID)
+				return err
 			case "reset":
 				if targetID == me.ID {
 					return Fail("Para cambiar tu contraseña usá Cambiar contraseña.")
 				}
 				if !defaultPasswordFits(target.Name) {
 					return Fail("El nombre es demasiado largo para la contraseña inicial. Asigná una contraseña.")
+				}
+				if _, err := tx.ExecContext(r.Context(), "DELETE FROM passkeys WHERE user_id=?", targetID); err != nil {
+					return err
 				}
 				return setDefaultPassword(r.Context(), tx, targetID, target.Name)
 			default: // delete
