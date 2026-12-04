@@ -49,6 +49,16 @@ Los navegadores solo permiten instalar una PWA servida por HTTPS o desde `localh
 
 En Chrome, Edge y Android aparece el botón **Instalar app** en el menú cuando el navegador lo permite. En iPhone y iPad se instala desde Compartir → "Agregar a inicio".
 
+### Dokploy
+
+Dokploy ya ocupa los puertos 80 y 443 con su proxy, así que se usa `compose.dokploy.yaml`, que no publica puertos:
+
+1. Crear un servicio **Docker Compose** desde este repositorio con *Compose Path* `./compose.dokploy.yaml`.
+2. En **Domains**, agregar el dominio con *Container Port* `8080` y HTTPS (Let's Encrypt).
+3. Desplegar y crear el primer administrador desde la terminal del contenedor: `MERIENDAX_PASSWORD='una-clave-segura' meriendax set-admin --name Carla`.
+
+El proxy de Dokploy queda en una red privada, en la que MeriendaX confía por defecto: con el dominio en HTTPS funcionan la huella, los avisos y la instalación.
+
 ### Detrás de un proxy inverso con HTTPS
 
 Funciona sin configurar nada si el proxy está en el mismo equipo o en la red local: por defecto se confía en las redes privadas (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` y sus equivalentes IPv6). Desde ahí se toman `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Host`: las cookies se marcan seguras y el límite de intentos de ingreso usa la dirección real de cada persona. De direcciones públicas esos encabezados se ignoran. El proxy debe reenviar el host original (`Host` o `X-Forwarded-Host`).

@@ -1,0 +1,36 @@
+# Despliegue en Dokploy: sin puertos publicados. El proxy de Dokploy (Traefik) ocupa los
+# puertos 80 y 443 del servidor y llega al contenedor por la red interna, en el puerto 8080.
+# En Dokploy: Compose Path ./compose.dokploy.yaml y, en Domains, el dominio con puerto 8080 y HTTPS.
+services:
+  meriendax:
+    build:
+      context: .
+      args:
+        VERSION: ${MERIENDAX_VERSION:-dev}
+    image: meriendax:${MERIENDAX_VERSION:-dev}
+    restart: unless-stopped
+    expose:
+      - "8080"
+    volumes:
+      - meriendax-data:/data
+    environment:
+      XDG_CACHE_HOME: /tmp
+      MERIENDAX_PUSH_CONTACT: ${MERIENDAX_PUSH_CONTACT:-}
+      MERIENDAX_TRUSTED_PROXY: ${MERIENDAX_TRUSTED_PROXY:-}
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/meriendax", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  meriendax-data:
