@@ -173,6 +173,10 @@ func Run(ctx context.Context, from, dataDir string) (*Result, error) {
 			}
 			result.Tables = append(result.Tables, got)
 		}
+		// Después de verificar la copia: sin registro propio no quedan cuentas por aprobar.
+		if err := resolvePendingUsers(ctx, tx); err != nil {
+			return fmt.Errorf("no se pudieron resolver las cuentas pendientes: %w", err)
+		}
 		return checkForeignKeys(ctx, tx, "la base importada")
 	})
 	if err != nil {
@@ -252,6 +256,16 @@ func checkForeignKeys(ctx context.Context, q sqlx.QueryerContext, what string) e
 		return fmt.Errorf("%s tiene referencias inválidas: %s", what, strings.Join(problems, "; "))
 	}
 	return nil
+}
+
+// resolvePendingUsers aplica a lo importado la migración 0003: sin registro propio no quedan cuentas por aprobar.
+func resolvePendingUsers(ctx context.Context, tx *sqlx.Tx) error {
+	sql, err := db.MigrationSQL("0003_no_approval.sql")
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, sql)
+	return err
 }
 
 // goOnlyColumns son columnas que la base PHP no tiene.

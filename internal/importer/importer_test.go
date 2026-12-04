@@ -252,8 +252,8 @@ func TestImport(t *testing.T) {
 	}
 	var approval string
 	d.Get(&approval, "SELECT approval_status FROM users WHERE id=5")
-	if approval != "pending" {
-		t.Error("se perdió el estado pendiente")
+	if approval != "approved" {
+		t.Error("una cuenta pendiente con pedidos sugeridos debe quedar aprobada")
 	}
 	var img []byte
 	d.Get(&img, "SELECT image FROM product_photos WHERE product_id=10")

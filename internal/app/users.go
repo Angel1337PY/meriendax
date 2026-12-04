@@ -14,24 +14,19 @@ const usersForbidden = "Solo los administradores pueden mantener usuarios."
 func (s *Server) routesUsers(mux *http.ServeMux) {
 	mux.HandleFunc("GET /usuarios", s.RequireAdmin(usersForbidden, s.usersPage))
 	mux.HandleFunc("POST /usuarios", s.RequireAdmin(usersForbidden, s.addPerson))
-	mux.HandleFunc("POST /usuarios/{id}/aprobar", s.RequireAdmin(usersForbidden, s.userAction("approve")))
 	mux.HandleFunc("POST /usuarios/{id}/rol", s.RequireAdmin(usersForbidden, s.userAction("role")))
 	mux.HandleFunc("POST /usuarios/{id}/contrasena", s.RequireAdmin(usersForbidden, s.userAction("password")))
 	mux.HandleFunc("POST /usuarios/{id}/eliminar", s.RequireAdmin(usersForbidden, s.userAction("delete")))
 }
 
 type memberRow struct {
-	ID                         int64  `db:"id"`
-	Name                       string `db:"name"`
-	IsAdmin                    bool   `db:"is_admin"`
-	ApprovalStatus             string `db:"approval_status"`
-	CreatedAt                  string `db:"created_at"`
-	RegistrationIP             string `db:"registration_ip"`
-	RegistrationComputer       string `db:"registration_computer"`
-	RegistrationComputerSource string `db:"registration_computer_source"`
-	OrderCount                 int64  `db:"order_count"`
-	Linked                     bool   `db:"-"`
-	Self                       bool   `db:"-"`
+	ID         int64  `db:"id"`
+	Name       string `db:"name"`
+	IsAdmin    bool   `db:"is_admin"`
+	CreatedAt  string `db:"created_at"`
+	OrderCount int64  `db:"order_count"`
+	Linked     bool   `db:"-"`
+	Self       bool   `db:"-"`
 }
 
 func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
@@ -41,9 +36,8 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		Pager   Pager
 		Admins  []memberRow
 		People  []memberRow
-		Pending []memberRow
 	}{Search: NewSearch(r, "Buscar por nombre")}
-	q := `SELECT u.id,u.name,u.is_admin,u.approval_status,u.created_at,u.registration_ip,u.registration_computer,u.registration_computer_source,
+	q := `SELECT u.id,u.name,u.is_admin,u.created_at,
 		(SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id) order_count FROM users u`
 	var args []any
 	if data.Search.Q != "" {
@@ -51,7 +45,7 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 		args = append(args, data.Search.Q)
 	}
 	var err error
-	if data.Pager, err = s.Paginate(r, &data.Members, q+" ORDER BY (u.approval_status='pending') DESC,u.is_admin DESC,u.name,u.id", args, 60, "p"); err != nil {
+	if data.Pager, err = s.Paginate(r, &data.Members, q+" ORDER BY u.is_admin DESC,sort_key(u.name),u.id", args, 60, "p"); err != nil {
 		return err
 	}
 	me := CurrentUser(r)
@@ -62,8 +56,6 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		switch {
-		case m.ApprovalStatus != "approved":
-			data.Pending = append(data.Pending, *m)
 		case m.IsAdmin:
 			data.Admins = append(data.Admins, *m)
 		default:
@@ -86,12 +78,11 @@ func (s *Server) userAction(action string) HandlerFunc {
 		}
 		err = db.WithTx(r.Context(), s.DB, func(tx *sqlx.Tx) error {
 			var target struct {
-				ID             int64  `db:"id"`
-				IsAdmin        bool   `db:"is_admin"`
-				ApprovalStatus string `db:"approval_status"`
-				HasPassword    bool   `db:"has_password"`
+				ID          int64 `db:"id"`
+				IsAdmin     bool  `db:"is_admin"`
+				HasPassword bool  `db:"has_password"`
 			}
-			if err := tx.GetContext(r.Context(), &target, "SELECT id,is_admin,approval_status,password_hash<>? has_password FROM users WHERE id=?", noPassword, targetID); err != nil {
+			if err := tx.GetContext(r.Context(), &target, "SELECT id,is_admin,password_hash<>? has_password FROM users WHERE id=?", noPassword, targetID); err != nil {
 				if db.IsNoRows(err) {
 					return Fail("El usuario no existe.")
 				}
@@ -102,13 +93,7 @@ func (s *Server) userAction(action string) HandlerFunc {
 				return n, tx.GetContext(r.Context(), &n, "SELECT COUNT(*) FROM users WHERE is_admin=1")
 			}
 			switch action {
-			case "approve":
-				_, err := tx.ExecContext(r.Context(), "UPDATE users SET approval_status='approved' WHERE id=?", targetID)
-				return err
 			case "role":
-				if target.ApprovalStatus != "approved" {
-					return Fail("Aprobá la cuenta antes de asignarle un rol.")
-				}
 				admin, err := FormInt(r, "is_admin", 0, 1)
 				if err != nil {
 					return err

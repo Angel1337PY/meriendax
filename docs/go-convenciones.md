@@ -42,7 +42,7 @@ Producto: [PRODUCT.md](../PRODUCT.md). Historia de la migración: [plan-migracio
 | base (`auth.go`) | `GET /ingresar`, `POST /ingresar`, `POST /salir` | ingreso de administradores |
 | personas (`people.go`) | `GET /` sin persona (lista «¿Quién sos?»), `POST /yo`, `POST /yo/salir` | elegir y olvidar la persona del dispositivo |
 | PWA (`pwa.go`) | `GET /manifest.webmanifest`, `GET /sw.js`, `GET /offline` | instalación y pantalla sin conexión |
-| base (`users.go`) | `GET /usuarios` (Equipo), `POST /usuarios` (agregar persona), `POST /usuarios/{id}/aprobar|rol|contrasena|eliminar` | users, approve_user… |
+| base (`users.go`) | `GET /usuarios` (Equipo), `POST /usuarios` (agregar persona), `POST /usuarios/{id}/rol|contrasena|eliminar` | users… |
 | base (`photos.go`) | `GET /fotos/{id}` | foto de un artículo |
 | recepciones (`rounds.go`) | `GET /` con sesión (`homeUser`) | home |
 | | `GET /historial` | history |

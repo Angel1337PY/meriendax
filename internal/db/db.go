@@ -107,6 +107,12 @@ func OpenFile(path string) (*sqlx.DB, error) {
 	return db, nil
 }
 
+// MigrationSQL devuelve el texto de una migración (el importador la vuelve a aplicar sobre los datos copiados).
+func MigrationSQL(name string) (string, error) {
+	b, err := migrationFiles.ReadFile("migrations/" + name)
+	return string(b), err
+}
+
 type migration struct {
 	version int
 	name    string
