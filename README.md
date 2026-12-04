@@ -62,6 +62,10 @@ Funciona sin configurar nada si el proxy está en el mismo equipo o en la red lo
 
 Para restringirlo, `MERIENDAX_TRUSTED_PROXY` (o `--trusted-proxy`) acepta una o varias IP o redes CIDR separadas por comas; `none` no confía en ningún proxy.
 
+## Respaldos
+
+El servidor guarda solo una copia de la base por día en `/data/backups` (`meriendax-…-diario.sqlite`) y conserva las últimas 14. También se guarda una copia antes de cada migración. Para no perderlas junto con el disco, conviene copiar esa carpeta a otro equipo.
+
 ## Comandos
 
 Se ejecutan con `docker compose exec meriendax meriendax <comando>`:

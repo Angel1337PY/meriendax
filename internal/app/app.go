@@ -13,6 +13,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
+	"meriendax/internal/db"
 	"meriendax/internal/push"
 	"meriendax/web"
 )
@@ -85,13 +86,17 @@ func (s *Server) Handler() http.Handler {
 	return s.recoverer(s.behindProxy(securityHeaders(s.sessions(s.withUser(s.csrfCheck(mux))))))
 }
 
-// StartJanitor limpia periódicamente sesiones e intentos vencidos.
+// backupsKept es la cantidad de respaldos diarios que se conservan.
+const backupsKept = 14
+
+// StartJanitor limpia periódicamente sesiones e intentos vencidos y guarda el respaldo diario.
 func (s *Server) StartJanitor(ctx context.Context) {
 	go func() {
 		t := time.NewTicker(time.Hour)
 		defer t.Stop()
 		for {
 			s.cleanup(ctx)
+			s.dailyBackup(ctx)
 			select {
 			case <-ctx.Done():
 				return
@@ -99,6 +104,20 @@ func (s *Server) StartJanitor(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+func (s *Server) dailyBackup(ctx context.Context) {
+	if s.Config.DataDir == "" {
+		return
+	}
+	path, err := db.DailyBackup(ctx, s.DB, s.Config.DataDir, backupsKept, time.Now())
+	if err != nil {
+		s.Log.Error("no se pudo guardar el respaldo diario", "err", err)
+		return
+	}
+	if path != "" {
+		s.Log.Info("respaldo diario guardado", "archivo", path)
+	}
 }
 
 func (s *Server) cleanup(ctx context.Context) {

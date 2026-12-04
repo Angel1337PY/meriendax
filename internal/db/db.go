@@ -203,6 +203,36 @@ func Backup(ctx context.Context, db *sqlx.DB, dataDir, label string) (string, er
 	return path, nil
 }
 
+// DailyBackup guarda un respaldo "diario" si el último tiene 24 horas o más, y borra los
+// respaldos diarios más viejos dejando los keep más recientes. Devuelve la ruta del
+// respaldo creado, o "" si todavía no correspondía.
+func DailyBackup(ctx context.Context, db *sqlx.DB, dataDir string, keep int, now time.Time) (string, error) {
+	dir := filepath.Join(dataDir, "backups")
+	old, _ := filepath.Glob(filepath.Join(dir, "meriendax-*-diario.sqlite"))
+	sort.Strings(old) // el nombre empieza con la fecha: orden cronológico
+	created := ""
+	if n := len(old); n == 0 || olderThanADay(old[n-1], now) {
+		path, err := Backup(ctx, db, dataDir, "diario")
+		if err != nil {
+			return "", err
+		}
+		created = path
+		old = append(old, path)
+	}
+	for len(old) > keep {
+		if err := os.Remove(old[0]); err != nil {
+			return created, fmt.Errorf("no se pudo borrar un respaldo viejo: %w", err)
+		}
+		old = old[1:]
+	}
+	return created, nil
+}
+
+func olderThanADay(path string, now time.Time) bool {
+	info, err := os.Stat(path)
+	return err != nil || now.Sub(info.ModTime()) >= 24*time.Hour-time.Minute
+}
+
 // WithTx ejecuta fn en una transacción BEGIN IMMEDIATE. Revierte si fn devuelve error o entra en pánico.
 func WithTx(ctx context.Context, db *sqlx.DB, fn func(tx *sqlx.Tx) error) (err error) {
 	tx, err := db.BeginTxx(ctx, nil)
