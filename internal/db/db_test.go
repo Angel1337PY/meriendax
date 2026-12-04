@@ -31,6 +31,11 @@ func TestSearchContains(t *testing.T) {
 		{"Empanada de jamón", "", true},
 		{"Empanada de jamón", "%%", true},
 		{"Café con leche", "cafe con", true},
+		{"BROWNIE de chocolate", "brownie", true},
+		{"brownie de chocolate", "BROWNIE", true},
+		{"Fabio Giménez", "GIMÉNEZ", true},
+		{"Fabio Giménez", "gime\u0301nez", true}, // acento como carácter aparte
+		{"ŁÓDŹ", "łódź", true},
 	}
 	for _, c := range cases {
 		if got := SearchContains(c.value, c.query); got != c.want {

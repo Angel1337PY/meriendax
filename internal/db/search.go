@@ -14,21 +14,16 @@ var accentReplacer = strings.NewReplacer(
 	"Ñ", "n", "ñ", "n", "Ç", "c", "ç", "c", "Ã", "a", "ã", "a", "Õ", "o", "õ", "o",
 )
 
-// SearchKey normaliza un texto para buscar: sin espacios, sin acentos y en minúsculas ASCII.
+// SearchKey normaliza un texto para buscar: sin espacios, sin acentos y en minúsculas.
+// Ignora también los acentos escritos como carácter aparte (algunos teclados los envían así).
 func SearchKey(value string) string {
 	value = strings.Map(func(r rune) rune {
-		if unicode.IsSpace(r) || unicode.Is(unicode.Z, r) {
+		if unicode.IsSpace(r) || unicode.Is(unicode.Z, r) || unicode.Is(unicode.Mn, r) {
 			return -1
 		}
 		return r
 	}, value)
-	value = accentReplacer.Replace(value)
-	return strings.Map(func(r rune) rune {
-		if r >= 'A' && r <= 'Z' {
-			return r + ('a' - 'A')
-		}
-		return r
-	}, value)
+	return strings.ToLower(accentReplacer.Replace(value))
 }
 
 // SortKey ordena textos en español: sin acentos y en minúsculas ("Açaí" antes que "Alfajor").
@@ -37,8 +32,8 @@ func SortKey(value string) string { return strings.ToLower(accentReplacer.Replac
 // SearchContains indica si value contiene los fragmentos de query en orden.
 // "%" separa fragmentos; las comparaciones ignoran mayúsculas, acentos y espacios.
 func SearchContains(value, query string) bool {
-	value = strings.ToLower(SearchKey(value))
-	for _, part := range strings.Split(strings.ToLower(SearchKey(query)), "%") {
+	value = SearchKey(value)
+	for _, part := range strings.Split(SearchKey(query), "%") {
 		if part == "" {
 			continue
 		}
