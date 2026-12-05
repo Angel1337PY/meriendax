@@ -385,10 +385,25 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
       const res = await fetch(root.dataset.src, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
       if (!res.ok || !(res.headers.get('Content-Type') || '').includes('application/json')) return;
       sync(await res.json());
+      paintHead();
       if (!running && visible) start();
     } catch { /* sin conexión: quedan como están */ }
   }
   function soon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 400); }
+
+  // El botón es la cabeza del muñeco propio: se asoma por la esquina un rato y vuelve a esconderse.
+  let peekTimer = 0;
+  function peek(ms) {
+    if (!btn || document.hidden) return;
+    btn.classList.add('is-peek');
+    btn.classList.toggle('is-peek-r', Math.random() < .5);
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => btn && btn.classList.remove('is-peek', 'is-peek-r'), ms);
+  }
+  function paintHead() {
+    const mine = ws.find(w => w.id === me);
+    if (btn && mine) btn.style.setProperty('--c', mine.color);
+  }
 
   function setup() {
     const el = document.getElementById('munecos');
@@ -398,7 +413,8 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     me = Number(el.dataset.me) || 0; ws = []; running = false; gen++;
     document.documentElement.classList.add('has-munecos');
     btn.hidden = false;
-    btn.addEventListener('click', () => setVisible(!visible, true));
+    btn.addEventListener('click', () => { setVisible(!visible, true); peek(1600); });
+    setTimeout(() => peek(3500), 1200);
     let stored = null;
     try { stored = localStorage.getItem(KEY); } catch { /* sin almacenamiento */ }
     refresh().then(() => setVisible(stored === '1', stored === '1', false));
@@ -410,6 +426,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
   document.addEventListener('htmx:afterSettle', () => { teardown(); setup(); if (root) soon(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && root && Date.now() - lastFetch > 15000) refresh(); });
   setInterval(() => { if (!document.hidden && root) refresh(); }, 60000);
+  setInterval(() => { if (root && Math.random() < .4) peek(3000); }, 45000);
   window.addEventListener('resize', () => { if (root && visible) fitScale(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 })();

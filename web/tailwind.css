@@ -749,17 +749,22 @@
   @keyframes muneco-drip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
   @keyframes muneco-pop { 0%, 55% { opacity: 0; transform: translate(0, 0) rotate(0); } 58% { opacity: 1; } 100% { opacity: 0; transform: translate(46px, -60px) rotate(540deg); } }
   @keyframes muneco-orbit { to { transform: rotate(360deg); } }
-  .munecos-toggle { position: fixed; z-index: 16; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; background: #fffdf8; box-shadow: 0 6px 16px -8px rgb(30 42 74 / .55); }
-  .munecos-toggle svg { width: 1.75rem; height: 1.75rem; transition: transform .3s cubic-bezier(.3,1.8,.5,1); }
-  .munecos-toggle:hover svg { transform: rotate(-12deg) scale(1.08); }
-  .munecos-toggle[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); }
-  .munecos-toggle[aria-pressed="true"]:hover { background: var(--color-ink-soft); }
-  .has-munecos .alert.success { bottom: 4.75rem; }
+  .munecos-toggle { position: fixed; z-index: 16; right: max(1.25rem, env(safe-area-inset-right)); bottom: 0; width: 3.5rem; height: 3.25rem; min-height: 0; padding: 0; border: 0; border-radius: 1.5rem 1.5rem 0 0; background: none; box-shadow: none; color: inherit; transform: translateY(68%); transition: transform .5s cubic-bezier(.3,1.5,.5,1); }
+  .munecos-toggle:hover, .munecos-toggle:focus-visible, .munecos-toggle.is-peek { background: none; transform: translateY(4%) rotate(-7deg); }
+  .munecos-toggle.is-peek-r { transform: translateY(4%) rotate(7deg); }
+  .munecos-toggle svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .munecos-toggle .peek-hair { fill: var(--c, #E8735A); }
+  .munecos-toggle .peek-eyes { animation: peek-look 3.2s ease-in-out infinite; }
+  .munecos-toggle .peek-lids { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: peek-blink 3.7s infinite; }
+  .munecos-toggle[aria-pressed="true"] .peek-eyes { animation-duration: 1.6s; }
+  @keyframes peek-look { 0%, 18% { transform: translate(0, 0); } 28%, 46% { transform: translate(-1.6px, -.6px); } 56%, 78% { transform: translate(1.6px, -.6px); } 88%, 100% { transform: translate(0, 0); } }
+  @keyframes peek-blink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
   .munecos-on .alert.success { bottom: calc(var(--munecos-h) + 1rem + env(safe-area-inset-bottom)); }
   @media (max-width: 899px) {
     html { --munecos-h: 8rem; }
     .munecos-stage { left: 0; }
-    .has-munecos .alert.success, .munecos-on .alert.success { bottom: auto; }
+    .munecos-on .alert.success { bottom: auto; }
   }
+  @media (prefers-reduced-motion: reduce) { .munecos-toggle { transition: none; } .munecos-toggle .peek-eyes, .munecos-toggle .peek-lids { animation: none; } }
   @media print { .munecos-stage, .munecos-toggle { display: none !important; } .munecos-on body { padding-bottom: 0; } }
 }
