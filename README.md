@@ -4,7 +4,7 @@ Pedidos de merienda del equipo y cuentas claras. Una recepción abierta a la vez
 
 - **Personas del equipo:** ingresan con su nombre y contraseña. La contraseña inicial es su nombre seguido de 123 (Ana → `Ana123`) y se cambia en el primer ingreso, donde también se puede agregar la huella para ingresar sin contraseña. Cada persona edita solo su pedido; ve los pedidos, montos y cobranzas del equipo, sin registrar pagos.
 - **Administradores:** organizan las recepciones, cobran, controlan la entrega y mantienen el catálogo y el equipo.
-- **Muñecos:** cada persona tiene un muñeco que camina al pie de la pantalla y engorda con los pedidos del mes (vuelve a flaco el día 1). El botón redondo de la esquina los hace entrar o salir; la elección queda guardada en cada dispositivo.
+- **Muñecos:** cada persona tiene un muñeco que camina al pie de la pantalla y engorda con los pedidos del mes (vuelve a flaco el día 1). Empiezan ocultos: el botón redondo de la esquina los hace entrar o salir y la elección queda guardada en cada dispositivo.
 
 Stack: Go (`net/http`, `html/template`), htmx, SQLite (`modernc.org/sqlite`, sin cgo), Tailwind CSS v4 y Typst para el PDF del local. Se instala como PWA.
 

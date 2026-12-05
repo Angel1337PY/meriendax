@@ -8,7 +8,7 @@
   const RX = s => 10 + s * 13.5, RY = s => 15 + s * 7.6;
   const COLORS = ['#E8735A', '#4F8FD9', '#5BB58A', '#9B7BE0', '#F0A030', '#D4537E', '#2BB3C0', '#8D6E63', '#A8B83A', '#6C7A9C'];
   const HATS = ['gorro', 'pelo', 'moño', 'vincha', 'lentes', 'pelo', 'gorro'];
-  const KEY = 'munecos-visibles';
+  const KEY = 'munecos-mostrar'; // solo se guarda cuando la persona toca el botón
   const MAX_PEOPLE = 14;
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const backOut = u => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
@@ -327,12 +327,12 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     ws.forEach(w => { w.dir = w.c < W / 2 ? -1 : 1; w.pend = null; setState(w, 'leave'); w.y = 0; if (Math.random() < .3) talk(w, pick(J.leave)); });
   }
 
-  function setVisible(v, animate) {
+  function setVisible(v, animate, save = true) {
     visible = v;
     btn.setAttribute('aria-pressed', String(v));
     const label = v ? 'Ocultar muñecos' : 'Mostrar muñecos';
     btn.setAttribute('aria-label', label); btn.title = label;
-    try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* sin almacenamiento */ }
+    if (save) try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* sin almacenamiento */ }
     if (v) {
       document.documentElement.classList.add('munecos-on');
       fitScale();
@@ -401,7 +401,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     btn.addEventListener('click', () => setVisible(!visible, true));
     let stored = null;
     try { stored = localStorage.getItem(KEY); } catch { /* sin almacenamiento */ }
-    refresh().then(() => setVisible(stored !== '0', stored !== '0'));
+    refresh().then(() => setVisible(stored === '1', stored === '1', false));
   }
   function teardown() {
     if (root && !root.isConnected) { root = null; ws = []; document.documentElement.classList.remove('has-munecos', 'munecos-on'); }

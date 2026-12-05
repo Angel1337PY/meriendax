@@ -350,7 +350,7 @@ Transiciones de vista entre páginas (salida 120ms, entrada 260ms subiendo 10px,
 ### Muñecos del equipo
 
 - **Franja de muñecos** (`#munecos`, `munecos.js`): fija al pie, a la derecha de la barra lateral (todo el ancho en celulares), con `hx-preserve` para que sigan caminando entre pantallas. Reserva su alto con `padding-bottom` en el cuerpo, así nunca tapa botones; el aviso de éxito sube por encima. Cada persona: color y accesorio derivados del nombre (sin repetir color), etiqueta con el nombre bajo los pies (la propia, rellena), diez etapas de gordura según los pedidos del mes. Animación por resortes en JavaScript; con movimiento reducido quedan quietos.
-- **Botón de muñecos** (`.munecos-toggle`): redondo en la esquina inferior derecha, con un muñequito; `aria-pressed` y "Mostrar muñecos" / "Ocultar muñecos". Al mostrar entran caminando desde los costados; al ocultar salen corriendo (los más gordos, rodando) y recién entonces se libera el espacio.
+- **Botón de muñecos** (`.munecos-toggle`): redondo en la esquina inferior derecha, con un muñequito; los muñecos empiezan ocultos hasta tocarlo; `aria-pressed` y "Mostrar muñecos" / "Ocultar muñecos". Al mostrar entran caminando desde los costados; al ocultar salen corriendo (los más gordos, rodando) y recién entonces se libera el espacio.
 
 **The No Duplicate Path Rule.** Cada destino tiene una sola entrada visible por pantalla: si existe la pestaña o el ítem de la barra lateral, no se repite como botón "Volver…" ni en la cabecera.
 
