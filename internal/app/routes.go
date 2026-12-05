@@ -15,6 +15,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	s.routesUsers(mux)
 	s.routesSystem(mux)
 	s.routesCatalog(mux)
+	s.routesCatalogCSV(mux)
 	s.routesRounds(mux)
 	s.routesGuests(mux)
 	s.routesOperations(mux)

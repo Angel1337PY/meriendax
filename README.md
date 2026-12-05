@@ -40,6 +40,10 @@ Quien hace la acción no recibe su propio aviso. Solo se aceptan dispositivos de
 
 Las claves VAPID se generan solas la primera vez y se guardan en la base (`app_settings`). Si se pierden, cada dispositivo tiene que volver a activar los avisos. El servidor necesita salida a Internet por HTTPS hacia los servicios de avisos (Google, Mozilla, Apple).
 
+### Cargar artículos con una planilla
+
+En **Catálogo → Importar artículos**, un administrador sube un CSV con el catálogo de un local. **Descargar planilla** baja los artículos actuales con las columnas `Nombre`, `Categoría`, `Descripción`, `Precio` y `Activo`; se edita en Excel y se vuelve a subir. Solo son obligatorias `Nombre` y `Precio`. Los artículos se reconocen por el nombre (sin importar mayúsculas ni acentos): los que ya existen se actualizan, los nuevos se agregan y los que no están en la planilla quedan como estaban. Si alguna fila tiene un error no se carga nada y se indica qué filas revisar. Acepta punto y coma, coma o tabulación, UTF-8 o el formato de Excel en Windows, y precios como `5000`, `5.000` o `Gs. 5.000`.
+
 ### Copia de los datos
 
 En **Datos**, un administrador descarga una copia completa (equipo, catálogo con fotos, recepciones, pedidos, pagos y ajustes) o importa una copia descargada antes, por ejemplo para pasar los datos a otro servidor. Importar pide la contraseña, reemplaza todos los datos, guarda antes un respaldo en `backups/` (`…-antes-de-importar.sqlite`) y cierra todas las sesiones. Acepta copias de versiones anteriores (se ponen al día al importarlas) y rechaza las de versiones más nuevas, las dañadas y las que no tienen un administrador con contraseña. Tamaño máximo: 512 MB.

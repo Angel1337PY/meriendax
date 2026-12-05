@@ -97,6 +97,9 @@ func (s *Server) csrfCheck(next http.Handler) http.Handler {
 			msg := "Dato inválido."
 			if errors.As(err, &tooLarge) {
 				msg = "La foto debe pesar como máximo 3 MB."
+				if r.URL.Path == catalogImportPath {
+					msg = "La planilla debe pesar como máximo 4 MB."
+				}
 			}
 			s.fail(w, r, &UserError{Message: msg})
 			return

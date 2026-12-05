@@ -31,6 +31,11 @@ func tinyJPEG(t *testing.T) []byte {
 
 // postMultipart envía un formulario multipart con un archivo opcional en el campo "photo".
 func (c *client) postMultipart(path string, form url.Values, filename string, data []byte) response {
+	return c.postFile(path, form, "photo", filename, data)
+}
+
+// postFile envía un formulario multipart con un archivo opcional en el campo indicado.
+func (c *client) postFile(path string, form url.Values, field, filename string, data []byte) response {
 	if c.csrf == "" {
 		c.get("/ingresar")
 	}
@@ -45,7 +50,7 @@ func (c *client) postMultipart(path string, form url.Values, filename string, da
 		}
 	}
 	if filename != "" {
-		fw, _ := mw.CreateFormFile("photo", filename)
+		fw, _ := mw.CreateFormFile(field, filename)
 		fw.Write(data)
 	}
 	mw.Close()

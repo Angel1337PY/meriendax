@@ -80,6 +80,7 @@ Usar siempre estas palabras, en singular o plural según la cantidad:
 | | `POST /catalogo/locales` | venue |
 | | `GET /catalogo/articulos/nuevo?venue=`, `GET /catalogo/articulos/{id}` | product |
 | | `POST /catalogo/articulos`, `POST /catalogo/articulos/{id}/eliminar` | product, delete_product |
+| catálogo en CSV (`catalog_csv.go`) | `GET /catalogo/articulos.csv` (`?venue=`), `POST /catalogo/articulos/importar` | planilla del local (`;`, UTF-8 con BOM); importa por nombre, todo o nada |
 | avisos (`notify.go`) | `POST /avisos` (JSON de `PushSubscription`), `POST /avisos/quitar` (`{"endpoint"}`); CSRF en `X-CSRF-Token`; `GET`/`POST /ajustes/avisos` (tipos de aviso) | `notices` |
 
 ## Pruebas
