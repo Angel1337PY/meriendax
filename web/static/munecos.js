@@ -65,7 +65,7 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
 
   const lines = [
     ['¿Pedimos algo?', 'Tengo hambre', 'Solo un cafecito', 'Hoy no como nada', 'Yo vengo por el mate nomás', 'Con un mate cocido estoy', 'Hoy traje vianda... de aire', 'Yo miro nomás', 'Una galletita de agua y listo', '¿Las calorías del finde cuentan?'],
-    ['Una medialuna no es nada', '¿Quién paga hoy?', 'Huele a facturas', 'Las de grasa no cuentan', 'Es fruta... arriba de una tarta', 'El dulce de leche es lácteo, o sea sano', '¿Hay de las que tienen membrillo?', 'Yo pido y después veo', 'Dos medialunas son una, pero doble'],
+    ['Una medialuna no es nada', '¿Quién paga hoy?', 'Huele a bollos', 'Las de grasa no cuentan', 'Es fruta... arriba de una tarta', 'El dulce de leche es lácteo, o sea sano', '¿Hay de las que tienen membrillo?', 'Yo pido y después veo', 'Dos medialunas son una, pero doble'],
     ['Mañana empiezo la dieta', '¿Quedan empanadas?', '*burp*', 'Es la última, lo juro', 'Me aprieta el pantalón', 'El lunes arranco el gimnasio', 'La balanza está descalibrada', 'No es panza, es ahorro de energía', '¿Esa docena era para todos?', 'Me ato los cordones... el año que viene'],
     ['No paso por la puerta', 'Rodar es más fácil', '¿Eso es una torta?', 'Mis pies... ¿dónde están?', '*BUUURP*', 'Hace dos años que no me veo las zapatillas', 'Me pesaron en la balanza de camiones', 'El ascensor me pidió que use la escalera', 'Mi sombra pide permiso', 'Abrazame, si llegás'],
     ['Tengo mi propia gravedad', 'Ya tengo satélites', '¿Alguien vio el piso?', 'Perdón por el temblor', 'Pedí para todos... y me lo comí', 'La NASA me llamó para estudiarme', 'Tengo código postal propio', 'Google Maps me marca como rotonda', 'Cuando me siento, me siento en todas las sillas', 'Si me caigo, es un eclipse']];
@@ -75,19 +75,19 @@ ${cheeks}<g class="mN">${mouth}</g><ellipse class="mC" cx="${X}" cy="${my + 2}" 
     roll: ['¡Allá voy!', '¡Abran paso!', '¡Sin frenos!', '¡Modo bola de boliche!', '¡Cuidado, que no doblo!'],
     dizzy: ['Uff...', 'Veo medialunas girando', '¿Quién movió el piso?', 'Creo que me comí el mareo'],
     wall: ['¡Ouch!', '¿Quién puso esa pared?', 'La pared empezó', 'Perdón, pared'],
-    hit: ['¡{otro}, mirá por dónde panzás!', '¡{otro}, frená!', '¡Ey!', '¡Me atropelló un postre!', 'Vi mi vida pasar... eran todas facturas'],
+    hit: ['¡{otro}, mirá por dónde panzás!', '¡{otro}, frená!', '¡Ey!', '¡Me atropelló un postre!', 'Vi mi vida pasar... eran todas medialunas'],
     hitPlanet: ['¡Me atropelló un planeta!', '¡Entré en órbita!', '¡Houston, tenemos una panza!'],
     sorry: ['Perdón, {otro}', '{otro}, no te vi, me tapa la panza', 'Fue el rebote', 'Era mi zona de aterrizaje'],
     pat: ['Esto es pura inversión', 'Acá guardo los ahorros', 'Tranqui, panza, ya viene la merienda', 'No es grasa, es reserva'],
-    look: ['¿Alguien dijo facturas?', 'Me pareció oler dulce de leche', '¿Hay alguien con budín?', 'Shh... ¿escuchaste un paquete?'],
+    look: ['¿Alguien dijo bollos?', 'Me pareció oler dulce de leche', '¿Hay alguien con budín?', 'Shh... ¿escuchaste un paquete?'],
     up: ['¡Uy!', '¡Más!', '*burp*', 'Ahora sí', 'Se me achicó la remera'],
     planet: ['¡Soy un planeta!'],
-    enter: ['¡Llegué!', '¿Qué hay de merienda?', '¡Hola, equipo!', 'Vine por las facturas'],
+    enter: ['¡Llegué!', '¿Qué hay de merienda?', '¡Hola, equipo!', 'Vine por las medialunas'],
     leave: ['¡Chau!', '¡Me voy a merendar!', 'Nos vemos en la panadería', '¡Fuga!'],
     click: ['¡Eso hace cosquillas!', 'No toques la panza, que está ocupada', '¿Me trajiste algo?', 'Pinchame y sale dulce de leche']
   };
   const chats = [['¡{otro}, convidame!', 'Ni en sueños, {otro}'], ['{otro}, ¿bajaste de peso?', 'Sí, se me cayó una miga'], ['¿Viste lo que pidió {otro3}?', 'Lo vi... y me lo comí'], ['{otro}, tenés algo en la cara', 'Es el postre de ayer'],
-    ['¿Me convidás?', 'Ni en sueños'], ['¿Viste el pedido de hoy?', 'Lo vi, lo pedí y lo comí'], ['¿Hacemos dieta juntos?', 'Dale, después de la merienda'], ['¿Pedimos para compartir?', 'Compartir es pedir dos'], ['¿Quién paga hoy?', 'El último que llega a la medialuna'], ['Te veo cambiado', 'Es la luz... y las facturas'], ['¿Corremos una carrera?', 'Solo si la meta es la panadería'], ['¿Cuántas comiste?', 'Contando esta... ¿o sin contar esta?']];
+    ['¿Me convidás?', 'Ni en sueños'], ['¿Viste el pedido de hoy?', 'Lo vi, lo pedí y lo comí'], ['¿Hacemos dieta juntos?', 'Dale, después de la merienda'], ['¿Pedimos para compartir?', 'Compartir es pedir dos'], ['¿Quién paga hoy?', 'El último que llega a la medialuna'], ['Te veo cambiado', 'Es la luz... y los bollos'], ['¿Corremos una carrera?', 'Solo si la meta es la panadería'], ['¿Cuántas comiste?', 'Contando esta... ¿o sin contar esta?']];
 
   let gen = 0, root, stage, btn, me = 0, ws = [], K = .6, visible = false, running = false, refreshTimer = 0, lastFetch = 0;
   const others = w => ws.filter(o => o !== w).map(o => o.name);
