@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/static/app.css?v={{.Assets}}">
 <script src="/static/htmx.min.js?v={{.Assets}}" defer></script>
 <script src="/static/app.js?v={{.Assets}}" defer></script>
+<script src="/static/munecos.js?v={{.Assets}}" defer></script>
 </head>
 <body hx-boost="true" hx-disabled-elt="find button[type=submit], find button:not([type])">
 <div class="loading-bar" aria-hidden="true"></div>
@@ -50,6 +51,7 @@
 {{template "tour" .}}
 <dialog id="confirm-dialog" aria-labelledby="confirm-text"><form method="dialog"><p id="confirm-text"></p><div class="toolbar"><button value="back" class="secondary" autofocus>Volver</button><button value="ok" id="confirm-ok"></button></div></form></dialog>
 <dialog id="photo-preview" aria-labelledby="photo-preview-title"><div class="section-title"><h2 id="photo-preview-title">Foto del artículo</h2><button type="button" id="photo-preview-close" class="secondary compact" autofocus>Cerrar</button></div><img id="photo-preview-image" alt=""></dialog>
+{{if and .User (not .User.MustChange)}}<div id="munecos" hx-preserve data-src="/equipo/munecos" data-me="{{.User.ID}}"><div class="munecos-stage" aria-hidden="true"></div><button type="button" class="munecos-toggle secondary" aria-pressed="false" aria-label="Mostrar muñecos" title="Mostrar muñecos" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="21" rx="11" ry="9" fill="#E8735A"/><circle cx="16" cy="10" r="7" fill="#F6D2B3"/><circle cx="13.5" cy="9.5" r="2.2" fill="#fff" stroke="#222" stroke-width=".6"/><circle cx="18.5" cy="9.5" r="2.2" fill="#fff" stroke="#222" stroke-width=".6"/><circle cx="14" cy="9.8" r="1" fill="#222"/><circle cx="19" cy="9.8" r="1" fill="#222"/><path d="M13.5 13 Q16 15.5 18.5 13" stroke="#222" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="16" cy="24" rx="6" ry="3.2" fill="#F6D2B3"/></svg></button></div>{{end}}
 </body>
 </html>{{end}}
 

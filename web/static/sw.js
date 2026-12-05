@@ -6,7 +6,7 @@
 
 const VERSION = '__ASSETS__';
 const STATIC_CACHE = 'meriendax-static-' + VERSION;
-const PRECACHE = ['/offline', '/static/app.css?v=' + VERSION, '/static/app.js?v=' + VERSION, '/static/htmx.min.js?v=' + VERSION, '/static/brand.svg', '/static/fonts/archivo-latin.woff2'];
+const PRECACHE = ['/offline', '/static/app.css?v=' + VERSION, '/static/app.js?v=' + VERSION, '/static/munecos.js?v=' + VERSION, '/static/htmx.min.js?v=' + VERSION, '/static/brand.svg', '/static/fonts/archivo-latin.woff2'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(STATIC_CACHE).then(cache => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));

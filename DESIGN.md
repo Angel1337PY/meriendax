@@ -347,6 +347,11 @@ Transiciones de vista entre páginas (salida 120ms, entrada 260ms subiendo 10px,
 - **Lista de verificación de entrega** (`.check-list`): una fila por artículo con "recibido de pedido" (el recibido en bolígrafo), su sello y un campo numérico compacto con "Guardar cantidad" y "Marcar todo recibido" como botones secundarios.
 - **Lista de equipo** (`.team-list`): secciones Pendientes de aprobación, Personas y Administradores; cada fila muestra nombre y cantidad de pedidos, y las acciones de esa fila a la derecha ("Restablecer contraseña" y "Hacer administrador" piden confirmación; la misma lista muestra las huellas en Contraseña y huella, con "Quitar"; "contraseña inicial" en gris junto a quien todavía no la cambió).
 
+### Muñecos del equipo
+
+- **Franja de muñecos** (`#munecos`, `munecos.js`): fija al pie, a la derecha de la barra lateral (todo el ancho en celulares), con `hx-preserve` para que sigan caminando entre pantallas. Reserva su alto con `padding-bottom` en el cuerpo, así nunca tapa botones; el aviso de éxito sube por encima. Cada persona: color y accesorio derivados del nombre (sin repetir color), etiqueta con el nombre bajo los pies (la propia, rellena), diez etapas de gordura según los pedidos del mes. Animación por resortes en JavaScript; con movimiento reducido quedan quietos.
+- **Botón de muñecos** (`.munecos-toggle`): redondo en la esquina inferior derecha, con un muñequito; `aria-pressed` y "Mostrar muñecos" / "Ocultar muñecos". Al mostrar entran caminando desde los costados; al ocultar salen corriendo (los más gordos, rodando) y recién entonces se libera el espacio.
+
 **The No Duplicate Path Rule.** Cada destino tiene una sola entrada visible por pantalla: si existe la pestaña o el ítem de la barra lateral, no se repite como botón "Volver…" ni en la cabecera.
 
 ## Do's and Don'ts
